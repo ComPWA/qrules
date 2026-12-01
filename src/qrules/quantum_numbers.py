@@ -124,8 +124,8 @@ class Parity:  # ruff: ignore[eq-without-hash]
 Parity.UNKNOWN = Parity(_UNKNOWN)
 
 
-def _float_as_signed_str(value: float, render_plus: bool = False) -> str:
-    if value > 0 or render_plus:
+def _float_as_signed_str(value: float) -> str:
+    if value > 0:
         return f"+{value}"
     return str(value)
 
