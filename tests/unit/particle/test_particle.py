@@ -62,6 +62,23 @@ def describe_Particle():
             from_repr = eval(repr_method(instance), None, gen_namespace_with_fraction())
             assert from_repr == instance
 
+    @pytest.mark.parametrize(
+        ("parity", "expected"),
+        [
+            (Parity(-1), "parity=-1,"),
+            (Parity(+1), "parity=+1,"),
+            (Parity.UNKNOWN, "parity=Parity.UNKNOWN,"),
+        ],
+    )
+    def it_pretty_prints_parity(parity: Parity, expected: str):
+        particle = Particle(name="X", pid=1, mass=1.0, spin=0, parity=parity)
+        assert expected in pretty(particle)
+
+    def it_pretty_prints_unknown_parity_from_database(
+        particle_database: ParticleCollection,
+    ):
+        assert "parity=Parity.UNKNOWN," in pretty(particle_database["D(s)*+"])
+
     def it_exceptions():
         test_state = Particle(
             name="MyParticle",
