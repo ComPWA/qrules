@@ -41,6 +41,7 @@ from qrules.combinatorics import (
 )
 from qrules.particle import ParticleCollection, load_pdg
 from qrules.quantum_numbers import (
+    _UNKNOWN,
     EdgeQuantumNumbers,
     InteractionProperties,
     NodeQuantumNumbers,
@@ -341,7 +342,12 @@ def create_graph_settings(  # ruff: ignore[complex-structure, too-many-locals]
                     EdgeQuantumNumbers.width,
                 }:
                     continue
-                intermediate_edge_domains[edge_qn].add(qn_value)
+                if qn_value is _UNKNOWN:
+                    # Let the solver pick one parity value per edge, so that all nodes
+                    # of a transition agree on the same parity hypothesis
+                    intermediate_edge_domains[edge_qn].update({-1, +1})
+                else:
+                    intermediate_edge_domains[edge_qn].add(qn_value)
 
         return {k: list(v) for k, v in intermediate_edge_domains.items()}
 

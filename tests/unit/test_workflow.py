@@ -2,6 +2,7 @@ import warnings
 
 import pytest
 
+import qrules
 from qrules.particle import ParticleCollection, load_pdg
 from qrules.quantum_numbers import EdgeQuantumNumbers
 from qrules.settings import (
@@ -114,6 +115,26 @@ def describe_filter_intermediate_particles():
                     particle_database,
                     unknown_parity="hypotheses",  # ty: ignore[invalid-argument-type]
                 )
+
+        def it_solves_filtered_like_unfiltered(particle_database: ParticleCollection):
+            # The filter must not let each node pick its own value of the unknown parity
+            particle_db = ParticleCollection(
+                particle_database[name]
+                for name in ["D(s1)(2460)+", "D(s)*+", "D(s)+", "pi0", "gamma"]
+            )
+
+            def generate(allowed_intermediate_particles: list[str] | None):
+                return qrules.generate_transitions(
+                    initial_state="D(s1)(2460)+",
+                    final_state=["D(s)+", "pi0", "gamma"],
+                    allowed_intermediate_particles=allowed_intermediate_particles,
+                    allowed_interaction_types=["strong", "EM"],
+                    formalism="canonical-helicity",
+                    particle_db=particle_db,
+                    unknown_parity="include",
+                )
+
+            assert generate(["D(s)*+"]) == generate(None)
 
 
 def describe_find_solutions():
