@@ -255,6 +255,7 @@ intersphinx_mapping = {
     "IPython": (f"https://ipython.readthedocs.io/en/{pin('IPython')}", None),
     "jsonschema": ("https://python-jsonschema.readthedocs.io/en/stable", None),
     "python": ("https://docs.python.org/3", None),
+    "typing_extensions": ("https://typing-extensions.readthedocs.io/en/stable", None),
 }
 mermaid_height = "auto"  # do not stretch diagrams to the default 500px
 mermaid_init_config = {

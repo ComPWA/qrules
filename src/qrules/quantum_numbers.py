@@ -27,9 +27,9 @@ UNKNOWN = Sentinel("UNKNOWN")
 This is different from `None`, which expresses that a parity (like :math:`C`-parity or
 :math:`G`-parity) is not defined for a particle at all.
 
-A :PEP:`661` sentinel, through its ``typing_extensions`` backport, so that type checkers
-can narrow on it. Once Python 3.15 is the minimal supported version, the import can
-switch to the builtin ``sentinel()``.
+A :PEP:`661` sentinel, through its `typing_extensions <typing_extensions.sentinel>`
+backport, so that type checkers can narrow on it. Once Python 3.15 is the minimal
+supported version, the import can switch to the builtin `sentinel`.
 """
 
 

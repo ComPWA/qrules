@@ -146,9 +146,9 @@ class Particle:
     >>> phi.mass
     1.019461
 
-    Every particle has a `~Particle.parity`, so it is `.UNKNOWN` if not given. The
-    `~Particle.c_parity` and `~Particle.g_parity` are `None` if they are not defined for
-    the particle and `.UNKNOWN` if they are defined but not known.
+    Every particle has a `parity`, so it is `.UNKNOWN` if not given. The `c_parity` and
+    `g_parity` are `None` if they are not defined for the particle and `.UNKNOWN` if
+    they are defined but not known.
 
     >>> phi.parity
     UNKNOWN
