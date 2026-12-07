@@ -14,7 +14,12 @@ def describe_mark_unknown_parities():
 
     def it_marks_c_and_g_parity_of_flavorless_neutral_meson_as_unknown():
         particle = Particle(
-            name="X0", pid=1, mass=1.0, spin=0, parity=-1, isospin=Spin(1, 0)
+            name="X0",
+            pid=1,
+            mass=1.0,
+            spin=0,
+            parity=-1,
+            isospin=Spin(1, 0),
         )
         marked = mark_unknown_parities(particle)
         assert marked.c_parity == UNKNOWN

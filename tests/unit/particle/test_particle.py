@@ -385,7 +385,7 @@ def describe_create_particle():
             particle_database["pi0"],
             parity=UNKNOWN,
             c_parity=-1,
-            g_parity=Parity(+1),
+            g_parity=+1,
         )
         assert new_particle.parity == UNKNOWN
         assert new_particle.c_parity == Parity(-1)

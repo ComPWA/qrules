@@ -39,7 +39,7 @@ def describe_g_parity_conservation():
                             g_parity=Parity(g_parity_out[0][1]),
                         ),
                     ],
-                    GParityNodeInput(l_magnitude=Fraction(0), s_magnitude=Fraction(0)),
+                    GParityNodeInput(l_magnitude=0, s_magnitude=0),
                 ),
                 g_parity_in[1] is g_parity_out[1],
             )
@@ -113,12 +113,10 @@ def describe_g_parity_conservation():
                 isospin_magnitude=isospin,
                 spin_magnitude=0,
                 pid=123,
-                g_parity=Parity(g_parity),
+                g_parity=g_parity,
             )
         ]
-        node = GParityNodeInput(
-            l_magnitude=Fraction(l_magnitude), s_magnitude=Fraction(0)
-        )
+        node = GParityNodeInput(l_magnitude, s_magnitude=0)
         expected = (-1) ** (l_magnitude + isospin) == g_parity
         assert g_parity_conservation(ingoing, outgoing, node) is expected
 
@@ -127,13 +125,13 @@ def describe_unknown_g_parity():
     @pytest.mark.parametrize(
         ("g_parity_in", "g_parities_out"),
         [
-            (UNKNOWN, (Parity(-1), Parity(-1))),
-            (Parity(-1), (UNKNOWN, Parity(-1))),
-            (Parity(+1), (Parity(-1), UNKNOWN)),
+            (UNKNOWN, (-1, -1)),
+            (-1, (UNKNOWN, -1)),
+            (+1, (-1, UNKNOWN)),
         ],
     )
     def it_passes_if_one_state_is_unknown(
-        g_parity_in: Parity, g_parities_out: tuple[Parity, Parity]
+        g_parity_in: int | UNKNOWN, g_parities_out: tuple[int | UNKNOWN, int | UNKNOWN]
     ):
         ingoing = [
             GParityEdgeInput(
@@ -144,14 +142,14 @@ def describe_unknown_g_parity():
             GParityEdgeInput(isospin_magnitude=1, spin_magnitude=0, pid=2, g_parity=g)
             for g in g_parities_out
         ]
-        node = GParityNodeInput(l_magnitude=Fraction(0), s_magnitude=Fraction(0))
+        node = GParityNodeInput(l_magnitude=0, s_magnitude=0)
         assert g_parity_conservation(ingoing, outgoing, node) is True
 
     @pytest.mark.parametrize(
         ("g_parity_in", "expected"),
-        [(Parity(-1), True), (Parity(+1), False), (UNKNOWN, True)],
+        [(-1, True), (+1, False), (UNKNOWN, True)],
     )
-    def it_uses_g_parity_of_boson_pair(g_parity_in: Parity, expected: bool):
+    def it_uses_g_parity_of_boson_pair(g_parity_in: int | UNKNOWN, expected: bool):
         # G of a boson-antiboson pair is (-1)^(L+I), independent of individual parities
         ingoing = [
             GParityEdgeInput(
@@ -164,7 +162,7 @@ def describe_unknown_g_parity():
             )
             for pid in (+5, -5)
         ]
-        node = GParityNodeInput(l_magnitude=Fraction(0), s_magnitude=Fraction(0))
+        node = GParityNodeInput(l_magnitude=0, s_magnitude=0)
         assert g_parity_conservation(ingoing, outgoing, node) is expected
 
     @pytest.mark.parametrize("l_magnitude", range(4))
@@ -173,7 +171,7 @@ def describe_unknown_g_parity():
         # rule cannot be checked and must not compare against one of the pair
         ingoing = [
             GParityEdgeInput(
-                isospin_magnitude=1, spin_magnitude=0, pid=pid, g_parity=Parity(-1)
+                isospin_magnitude=1, spin_magnitude=0, pid=pid, g_parity=-1
             )
             for pid in (+5, -5)
         ]
@@ -182,7 +180,5 @@ def describe_unknown_g_parity():
                 isospin_magnitude=0, spin_magnitude=0, pid=1, g_parity=UNKNOWN
             )
         ]
-        node = GParityNodeInput(
-            l_magnitude=Fraction(l_magnitude), s_magnitude=Fraction(0)
-        )
+        node = GParityNodeInput(l_magnitude, s_magnitude=0)
         assert g_parity_conservation(ingoing, outgoing, node) is True
