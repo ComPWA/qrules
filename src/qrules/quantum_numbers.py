@@ -8,7 +8,7 @@ serve as data containers but only as type hints. `.EdgeQuantumNumbers` and
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import Enum, auto
 from fractions import Fraction
 from functools import total_ordering
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, NewType, Protocol, TypeVar
@@ -27,11 +27,12 @@ class _Unknown(Enum):
     An `~enum.Enum` with a single member is the typed sentinel pattern recommended by
     :PEP:`484#support-for-singleton-types-in-unions`. Unlike a bare `object`, its
     identity survives `copy.deepcopy` and `pickle`, it has a readable `repr`, and type
-    checkers can narrow on it. Once Python 3.15 is the minimal supported version, it can
-    be replaced by the builtin ``sentinel()`` from :PEP:`661`.
+    checkers can narrow on it. The forward-compatible alternative is
+    ``typing_extensions.Sentinel``, the backport of :PEP:`661`, once type checkers can
+    narrow on it.
     """
 
-    UNKNOWN = "?"
+    UNKNOWN = auto()
 
     def __repr__(self) -> str:
         return "UNKNOWN"
