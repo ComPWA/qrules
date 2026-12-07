@@ -237,7 +237,7 @@ class Particle:
                         p.breakable()
                         p.text(f"{attribute.name}=")
                         if isinstance(value, Parity):
-                            p.text(_float_as_signed_str(int(value), render_plus=True))
+                            p.text(_float_as_signed_str(int(value)))
                         else:
                             p.pretty(value)
                         p.text(",")
