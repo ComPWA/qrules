@@ -66,13 +66,19 @@ def _is_optional(field_type: TypeForm[object], /) -> bool:
     return get_origin(field_type) is Union and type(None) in get_args(field_type)
 
 
-def _qn_type_of(class_field: attrs.Attribute, /) -> Any:
-    """Get the quantum number type of a rule input field, ignoring `.UNKNOWN`.
+def _qn_type_of(field_type: TypeForm[object], /) -> TypeForm[object]:
+    """Get the quantum number type of a rule input field type, ignoring `.UNKNOWN`.
 
     A parity field can hold `.UNKNOWN` besides its quantum number type, but the rule
     still requires that quantum number.
+
+    >>> _qn_type_of(Parity | UNKNOWN)
+    <class 'qrules.quantum_numbers.Parity'>
+    >>> _qn_type_of(Parity | UNKNOWN | None) == Parity | None
+    True
+    >>> _qn_type_of(int)
+    <class 'int'>
     """
-    field_type = class_field.type
     if get_origin(field_type) is not Union:
         return field_type
     remaining = tuple(arg for arg in get_args(field_type) if arg is not UNKNOWN)
@@ -96,7 +102,7 @@ def _is_node_quantum_number(qn_type: object, /) -> TypeIs[TypeForm[NodeQuantumNu
 class _CompositeArgumentCheck:
     def __init__(
         self,
-        class_field_types: list[EdgeQuantumNumber] | list[NodeQuantumNumber],
+        class_field_types: Sequence[TypeForm[object]],
     ) -> None:
         self.__class_field_types = class_field_types
 
@@ -176,11 +182,7 @@ class _CompositeArgumentCreator:
     def __init__(self, class_type: type) -> None:
         self.__class_type = class_type
         self.__extractors = {
-            class_field.name: (
-                _ValueExtractor[EdgeQuantumNumber](_qn_type_of(class_field))
-                if _is_edge_quantum_number(_qn_type_of(class_field))
-                else _ValueExtractor[NodeQuantumNumber](_qn_type_of(class_field))
-            )
+            class_field.name: _ValueExtractor(_qn_type_of(class_field.type))
             for class_field in attrs.fields(class_type)
         }
 
@@ -232,9 +234,10 @@ class RuleArgumentHandler:
 
             if attrs.has(qn_type):
                 class_field_types = [
-                    _qn_type_of(class_field)
+                    field_qn_type
                     for class_field in attrs.fields(qn_type)
-                    if not _is_optional(_qn_type_of(class_field))
+                    for field_qn_type in [_qn_type_of(class_field.type)]
+                    if not _is_optional(field_qn_type)
                 ]
                 qn_check_function: Callable[..., bool] = _CompositeArgumentCheck(
                     class_field_types
@@ -352,11 +355,9 @@ def get_required_qns(
 
         if attrs.has(class_type):
             for class_field in attrs.fields(class_type):
-                field_type = (
-                    get_args(_qn_type_of(class_field))[0]
-                    if _is_optional(_qn_type_of(class_field))
-                    else _qn_type_of(class_field)
-                )
+                field_type = _qn_type_of(class_field.type)
+                if _is_optional(field_type):
+                    field_type = get_args(field_type)[0]
                 if _is_edge_quantum_number(field_type):
                     required_edge_qns.add(field_type)
                 else:
