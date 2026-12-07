@@ -37,6 +37,7 @@ from qrules.quantum_numbers import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    from attrs import AttrsInstance
     from typing_extensions import TypeForm, TypeIs
 
 Scalar = int | float | Fraction
@@ -80,7 +81,7 @@ def _is_node_quantum_number(qn_type: object, /) -> TypeIs[TypeForm[NodeQuantumNu
 class _CompositeArgumentCheck:
     def __init__(
         self,
-        class_field_types: list[EdgeQuantumNumber] | list[NodeQuantumNumber],
+        class_field_types: Sequence[TypeForm[object]],
     ) -> None:
         self.__class_field_types = class_field_types
 
@@ -150,19 +151,15 @@ class _ValueExtractor(Generic[_ElementType]):
             return None
         supertype = getattr(self.__obj_type, "__supertype__", None)
         if supertype == Parity:
-            return Parity(int(value))  # ty: ignore[invalid-return-type]
+            return Parity(int(value))  # ty: ignore[invalid-explicit-return]
         return self.__obj_type(value)
 
 
 class _CompositeArgumentCreator:
-    def __init__(self, class_type: type) -> None:
+    def __init__(self, class_type: type[AttrsInstance]) -> None:
         self.__class_type = class_type
         self.__extractors = {
-            class_field.name: (
-                _ValueExtractor[EdgeQuantumNumber](class_field.type)
-                if _is_edge_quantum_number(class_field.type)
-                else _ValueExtractor[NodeQuantumNumber](class_field.type)
-            )
+            class_field.name: _ValueExtractor(class_field.type)
             for class_field in attrs.fields(class_type)
         }
 

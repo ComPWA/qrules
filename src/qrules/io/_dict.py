@@ -75,7 +75,7 @@ def build_particle(definition: dict) -> Particle:
     for parity in ["parity", "c_parity", "g_parity"]:
         parity_def = definition.get(parity)
         if parity_def is not None:
-            definition[parity] = Parity(**parity_def)
+            definition[parity] = Parity(parity_def["value"])
     return Particle(**definition)
 
 

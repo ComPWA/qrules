@@ -458,7 +458,7 @@ def __render_rule(rule: Rule) -> str:
 
 def __get_type(rule: Rule, /) -> type[Rule]:
     if isfunction(rule):
-        return rule  # ty: ignore[invalid-return-type]
+        return rule  # ty: ignore[invalid-explicit-return]
     return type(rule)
 
 
@@ -628,7 +628,7 @@ def strip_projections(
     )
 
 
-def __to_particle(state: Any) -> Particle:
+def __to_particle(state: Any, /) -> Particle:
     if isinstance(state, State):
         return state.particle
     if isinstance(state, tuple) and len(state) == 2:

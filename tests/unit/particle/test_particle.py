@@ -20,7 +20,7 @@ from qrules.particle import (
 )
 
 # For eval tests
-from qrules.quantum_numbers import Parity  # ruff: ignore[unused-import]
+from qrules.quantum_numbers import Parity
 
 
 def gen_namespace_with_fraction():
@@ -63,6 +63,14 @@ def describe_Particle():
         for instance in particle_database:
             from_repr = eval(repr_method(instance), None, gen_namespace_with_fraction())
             assert from_repr == instance
+
+    @pytest.mark.parametrize(
+        ("parity", "expected"),
+        [(Parity(-1), "parity=-1,"), (Parity(+1), "parity=+1,")],
+    )
+    def it_pretty_prints_parity(parity: Parity, expected: str):
+        particle = Particle(name="X", pid=1, mass=1.0, spin=0, parity=parity)
+        assert expected in pretty(particle)
 
     def it_exceptions():
         test_state = Particle(

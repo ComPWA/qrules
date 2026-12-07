@@ -101,10 +101,11 @@ def _convert_particle(source: PdgParticle) -> Particle:
         baryon_number=baryon_number,
         flavor_numbers=(strangeness, charmness, bottomness, topness),
     )
-    parity = _to_parity(source.quantum_P)
     if source.is_lepton:
         # QRules convention: fermions and antifermions have opposite intrinsic parity.
-        parity = Parity(+1 if mcid > 0 else -1)
+        parity: Parity | None = Parity(+1 if mcid > 0 else -1)
+    else:
+        parity = _to_parity(source.quantum_P)
     c_parity = _to_parity(source.quantum_C) if source.self_conjugate else None
 
     return Particle(
@@ -129,7 +130,7 @@ def _convert_particle(source: PdgParticle) -> Particle:
     )
 
 
-def _to_integer_charge(value: float) -> int:
+def _to_integer_charge(value: float, /) -> int:
     if not float(value).is_integer():
         msg = f"QRules does not support fractional charge {value}"
         raise ValueError(msg)
@@ -219,7 +220,7 @@ def _central_value_from_range(value: str) -> float | None:
     return sum(numbers) / 2
 
 
-def _to_fraction(value: str | None) -> Fraction | None:
+def _to_fraction(value: str | None, /) -> Fraction | None:
     if value is None:
         return None
     try:
@@ -228,7 +229,7 @@ def _to_fraction(value: str | None) -> Fraction | None:
         return None
 
 
-def _to_parity(value: str | None) -> Parity | None:
+def _to_parity(value: str | None, /) -> Parity | None:
     if value == "+":
         return Parity(+1)
     if value == "-":

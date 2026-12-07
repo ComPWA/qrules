@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, TypeVar
 import attrs
 
 if TYPE_CHECKING:
+    from attrs import AttrsInstance
     from IPython.lib.pretty import RepresentationPrinter
 
 _DecoratedClass = TypeVar("_DecoratedClass")
@@ -20,9 +21,7 @@ def implement_pretty_repr(
         msg = "Can only implement a pretty repr for a class created with attrs"
         raise TypeError(msg)
 
-    def repr_pretty(
-        self: _DecoratedClass, p: RepresentationPrinter, cycle: bool
-    ) -> None:
+    def repr_pretty(self: AttrsInstance, p: RepresentationPrinter, cycle: bool) -> None:
         class_name = type(self).__name__
         if cycle:
             p.text(f"{class_name}(...)")
@@ -40,4 +39,4 @@ def implement_pretty_repr(
             p.text(")")
 
     decorated_class._repr_pretty_ = repr_pretty  # ty: ignore[missing-attribute]
-    return decorated_class  # ty: ignore[invalid-return-type]
+    return decorated_class  # ty: ignore[invalid-explicit-return]
