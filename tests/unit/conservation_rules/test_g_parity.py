@@ -104,7 +104,6 @@ def describe_g_parity_conservation():
     def it_g_parity_multiparticle_boson_fusion(
         g_parity: int, isospin: int, l_magnitude: int
     ):
-        # Mirror of the 1 -> 2 case: the pair is now in the initial state
         ingoing = [
             GParityEdgeInput(isospin_magnitude=0, spin_magnitude=0, pid=pid)
             for pid in (+100, -100)

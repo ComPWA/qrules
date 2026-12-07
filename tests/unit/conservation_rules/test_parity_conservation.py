@@ -128,7 +128,7 @@ def describe_unknown_parity():
     def it_passes_parity_conservation_helicity(
         parity_prefactor: int, unknown_edge: int
     ):
-        # λ1 = λ2 = 0 with prefactor -1 would normally fail independent of the prefactor
+        # With all parities known, these edges violate the rule for either prefactor
         edges = [
             HelicityParityEdgeInput(parity=-1, spin_magnitude=0, spin_projection=0),
             HelicityParityEdgeInput(parity=+1, spin_magnitude=0, spin_projection=0),

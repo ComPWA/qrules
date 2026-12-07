@@ -30,7 +30,6 @@ def describe_CSPSolver():
 
     @pytest.mark.parametrize(
         ("with_spin_projection", "expected_solutions"),
-        # Includes resonances with unknown parity, like D(s)*+, W+, and Z0
         [(True, 404), (False, 158)],
         ids=["with-spin-projection", "without-spin-projection"],
     )

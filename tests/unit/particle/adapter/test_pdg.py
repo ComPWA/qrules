@@ -65,10 +65,10 @@ def describe_load_pdg():
     @pytest.mark.parametrize(
         ("mcid", "parity", "c_parity", "g_parity"),
         [
-            (111, Parity(-1), Parity(+1), Parity(-1)),
-            (23, UNKNOWN, UNKNOWN, None),  # Z0: P not listed
-            (24, UNKNOWN, None, None),  # W+: P not listed
-            (203312, UNKNOWN, None, None),  # Xi(1690)-: P listed as "?"
+            pytest.param(111, Parity(-1), Parity(+1), Parity(-1), id="pi0"),
+            pytest.param(23, UNKNOWN, UNKNOWN, None, id="Z0-P-not-listed"),
+            pytest.param(24, UNKNOWN, None, None, id="W+-P-not-listed"),
+            pytest.param(203312, UNKNOWN, None, None, id="Xi(1690)--P-is-?"),
         ],
     )
     def it_distinguishes_unknown_from_undefined_parities(
