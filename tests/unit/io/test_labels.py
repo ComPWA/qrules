@@ -83,7 +83,7 @@ def describe_as_latex():
             l_magnitude=1,
             l_projection=0,
             s_magnitude=Fraction(1, 2),
-            parity_prefactor=1,
+            parity_prefactor=+1,
         )
         src = as_latex(interaction)
         assert src.startswith(R"\begin{gathered}")
