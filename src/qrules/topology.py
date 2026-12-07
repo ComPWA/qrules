@@ -81,8 +81,7 @@ class FrozenDict(frozendict, Generic[KT, VT]):
 
 
 def _convert_mapping_to_sorted_tuple(
-    mapping: Mapping[SortableT, VT],
-    /,
+    mapping: Mapping[SortableT, VT], /
 ) -> tuple[tuple[SortableT, VT], ...]:
     return tuple((key, mapping[key]) for key in sorted(mapping.keys()))
 

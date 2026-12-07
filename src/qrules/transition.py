@@ -477,10 +477,7 @@ StateTransition = FrozenTransition[State, InteractionProperties]
 """Transition of some initial `.State` to a final `.State`."""
 
 
-def _sort_tuple(
-    iterable: Iterable[StateTransition],
-    /,
-) -> tuple[StateTransition, ...]:
+def _sort_tuple(iterable: Iterable[StateTransition], /) -> tuple[StateTransition, ...]:
     return tuple(sorted(iterable))
 
 
