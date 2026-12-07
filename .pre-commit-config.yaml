@@ -98,7 +98,7 @@ repos:
         args: [--error-on-warnings]
 
   - repo: https://github.com/ComPWA/prettier-pre-commit
-    rev: v3.10.1
+    rev: v3.10.2
     hooks:
       - id: prettier
 
@@ -137,12 +137,12 @@ repos:
           )$
 
   - repo: https://github.com/astral-sh/ty-pre-commit
-    rev: v1.1.0
+    rev: v1.2.0
     hooks:
       - id: ty
         args: [--group=types, --no-default-groups]
 
   - repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 0.13.12
+    rev: 0.13.13
     hooks:
       - id: uv-lock
