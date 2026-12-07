@@ -96,14 +96,11 @@ def test_spin_all_defined(rule_input: SpinRuleInputType, expected: bool) -> None
             (
                 [1],
                 [spin2_mag, 1],
-                SpinMagnitudeNodeInput(
-                    l_magnitude=ang_mom_mag,
-                    s_magnitude=coupled_spin_mag,
-                ),
+                SpinMagnitudeNodeInput(l_magnitude, s_magnitude),
             ),
             True,
         )
-        for spin2_mag, ang_mom_mag, coupled_spin_mag in zip(
+        for spin2_mag, l_magnitude, s_magnitude in zip(
             (0, 0, 1), (2, 1, 2), (1, 1, 2), strict=True
         )
     ]
@@ -112,14 +109,11 @@ def test_spin_all_defined(rule_input: SpinRuleInputType, expected: bool) -> None
             (
                 [1],
                 [spin2_mag, 1],
-                SpinMagnitudeNodeInput(
-                    l_magnitude=ang_mom_mag,
-                    s_magnitude=coupled_spin_mag,
-                ),
+                SpinMagnitudeNodeInput(l_magnitude, s_magnitude),
             ),
             False,
         )
-        for spin2_mag, ang_mom_mag, coupled_spin_mag in zip(
+        for spin2_mag, l_magnitude, s_magnitude in zip(
             (1, 0, 1), (0, 1, 2), (0, 2, 0), strict=True
         )
     ],
