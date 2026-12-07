@@ -37,6 +37,7 @@ from qrules.quantum_numbers import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    from attrs import AttrsInstance
     from typing_extensions import TypeForm, TypeIs
 
 Scalar = int | float | Fraction
@@ -150,12 +151,12 @@ class _ValueExtractor(Generic[_ElementType]):
             return None
         supertype = getattr(self.__obj_type, "__supertype__", None)
         if supertype == Parity:
-            return Parity(int(value))  # ty: ignore[invalid-return-type]
+            return Parity(int(value))  # ty: ignore[invalid-explicit-return]
         return self.__obj_type(value)
 
 
 class _CompositeArgumentCreator:
-    def __init__(self, class_type: type) -> None:
+    def __init__(self, class_type: type[AttrsInstance]) -> None:
         self.__class_type = class_type
         self.__extractors = {
             class_field.name: (

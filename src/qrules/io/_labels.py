@@ -458,7 +458,7 @@ def __render_rule(rule: Rule) -> str:
 
 def __get_type(rule: Rule, /) -> type[Rule]:
     if isfunction(rule):
-        return rule  # ty: ignore[invalid-return-type]
+        return rule  # ty: ignore[invalid-explicit-return]
     return type(rule)
 
 

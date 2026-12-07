@@ -576,7 +576,7 @@ include = [
 ]
 # The additive quantum-number decorator supplies __call__ at runtime.
 rules.abstract-class-instantiation = "ignore"
-rules.call-non-callable = "ignore"
+rules.not-callable = "ignore"
 
 [tool.ty.rules]
 division-by-zero = "warn"
