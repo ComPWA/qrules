@@ -12,7 +12,7 @@ from pdg.errors import PdgNoDataError
 from pdg.units import convert
 
 from qrules.particle import Particle, ParticleCollection, Spin
-from qrules.particle._adapter import mark_unknown_parities
+from qrules.particle._adapter import mark_unknown_parities, spatial_parity
 from qrules.quantum_numbers import UNKNOWN, Parity
 
 if TYPE_CHECKING:
@@ -102,14 +102,12 @@ def _convert_particle(source: PdgParticle) -> Particle:
         baryon_number=baryon_number,
         flavor_numbers=(strangeness, charmness, bottomness, topness),
     )
-    # Every particle has a parity, so a missing one is unknown
-    parity = _to_parity(source.quantum_P) or UNKNOWN
+    parity = spatial_parity(_to_parity(source.quantum_P))
     if source.is_lepton:
         # QRules convention: fermions and antifermions have opposite intrinsic parity.
         parity = Parity(+1 if mcid > 0 else -1)
     c_parity = _to_parity(source.quantum_C) if source.self_conjugate else None
 
-    # The PDG API leaves out parities that are undefined or not listed (like for W, Z)
     return mark_unknown_parities(
         Particle(
             name=source.name,
@@ -233,7 +231,7 @@ def _to_fraction(value: str | None) -> Fraction | None:
         return None
 
 
-def _to_parity(value: str | None) -> Parity | UNKNOWN | None:
+def _to_parity(value: str | None, /) -> Parity | UNKNOWN | None:
     if value == "+":
         return Parity(+1)
     if value == "-":

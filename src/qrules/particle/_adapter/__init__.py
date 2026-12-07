@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import attrs
 
-from qrules.quantum_numbers import UNKNOWN
+from qrules.quantum_numbers import UNKNOWN, Parity
 
 if TYPE_CHECKING:
     from qrules.particle import Particle
@@ -23,8 +23,7 @@ def mark_unknown_parities(particle: Particle) -> Particle:
     - :math:`G`-parity exists only for non-strange, flavorless mesons with isospin.
 
     Missing parities that exist are set to `.UNKNOWN`, the others stay `None`. The
-    (spatial) `~.Particle.parity` exists for all particles and is therefore already
-    `.UNKNOWN` if it is missing.
+    (spatial) `~.Particle.parity` is handled by `spatial_parity` instead.
     """
     changes: dict[str, UNKNOWN] = {}
     if particle.c_parity is None and _has_c_parity(particle):
@@ -34,6 +33,13 @@ def mark_unknown_parities(particle: Particle) -> Particle:
     if not changes:
         return particle
     return attrs.evolve(particle, **changes)
+
+
+def spatial_parity(parity: Parity | UNKNOWN | None, /) -> Parity | UNKNOWN:
+    """Every particle has a (spatial) parity, so a missing one is `.UNKNOWN`."""
+    if parity is None:
+        return UNKNOWN
+    return parity
 
 
 def _has_c_parity(particle: Particle) -> bool:

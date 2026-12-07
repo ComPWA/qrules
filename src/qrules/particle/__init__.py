@@ -34,6 +34,11 @@ if TYPE_CHECKING:
     from IPython.lib.pretty import RepresentationPrinter
 
 _LOGGER = logging.getLogger(__name__)
+_ALWAYS_PRETTY_PRINTED = frozenset({"parity"})
+"""Attributes that are pretty-printed even if they have their default value.
+
+Every particle has a `~Particle.parity`, so it is shown even if it is `.UNKNOWN`.
+"""
 
 
 def _validate_fraction_for_spin(
@@ -242,8 +247,10 @@ class Particle:
             with p.group(indent=2, open=f"{class_name}("):
                 for attribute in attrs.fields(type(self)):
                     value = getattr(self, attribute.name)
-                    # Every particle has a parity, so always show it, even if unknown
-                    if attribute.name == "parity" or value != attribute.default:
+                    if (
+                        attribute.name in _ALWAYS_PRETTY_PRINTED
+                        or value != attribute.default
+                    ):
                         p.breakable()
                         p.text(f"{attribute.name}=")
                         if isinstance(value, Parity):
@@ -485,9 +492,6 @@ def create_antiparticle(
     isospin: Spin | None = None
     if template_particle.isospin:
         isospin = -template_particle.isospin
-    parity = template_particle.parity
-    if isinstance(parity, Parity) and template_particle.spin.denominator != 1:
-        parity = -parity  # fermions and antifermions have opposite parity
     return Particle(
         name=new_name or "anti-" + template_particle.name,
         pid=-template_particle.pid,
@@ -505,10 +509,17 @@ def create_antiparticle(
         electron_lepton_number=-template_particle.electron_lepton_number,
         muon_lepton_number=-template_particle.muon_lepton_number,
         tau_lepton_number=-template_particle.tau_lepton_number,
-        parity=parity,
+        parity=_antiparticle_parity(template_particle),
         c_parity=template_particle.c_parity,
         g_parity=template_particle.g_parity,
     )
+
+
+def _antiparticle_parity(particle: Particle, /) -> Parity | UNKNOWN:
+    """Fermions and antifermions have opposite parity, bosons and antibosons the same."""
+    if isinstance(particle.parity, Parity) and particle.spin.denominator != 1:
+        return -particle.parity
+    return particle.parity
 
 
 PyPIPackage = Literal["particle", "pdg"]
