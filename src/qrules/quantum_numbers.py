@@ -195,6 +195,17 @@ def _to_optional_int(optional_int: int | None) -> int | None:
     return int(optional_int)
 
 
+def _none_first(value: float | None) -> tuple[bool, float]:
+    """Sort key that orders `None` before any number.
+
+    >>> sorted([1.0, None, -1.0], key=_none_first)
+    [None, -1.0, 1.0]
+    """
+    if value is None:
+        return False, 0.0
+    return True, value
+
+
 @implement_pretty_repr
 @frozen(order=True)
 class InteractionProperties:
@@ -221,7 +232,11 @@ class InteractionProperties:
     l_projection: int | None = field(default=None, converter=_to_optional_int)
     s_magnitude: Fraction | None = field(default=None, converter=_to_optional_fraction)
     s_projection: Fraction | None = field(default=None, converter=_to_optional_fraction)
-    parity_prefactor: float | None = field(default=None, converter=_to_optional_float)
+    parity_prefactor: float | None = field(
+        default=None,
+        converter=_to_optional_float,
+        order=_none_first,
+    )
 
 
 def arange(
