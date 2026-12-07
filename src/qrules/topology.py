@@ -29,6 +29,7 @@ from attrs import define, field, frozen
 from attrs.validators import deep_iterable, deep_mapping, instance_of
 from frozendict import frozendict
 
+from qrules._attrs import optional_converter
 from qrules._implementers import implement_pretty_repr
 
 if TYPE_CHECKING:
@@ -86,23 +87,19 @@ def _convert_mapping_to_sorted_tuple(
     return tuple((key, mapping[key]) for key in sorted(mapping.keys()))
 
 
-def _to_optional_int(optional_int: int | None, /) -> int | None:
-    if optional_int is None:
-        return None
-    return int(optional_int)
-
-
 @frozen(order=True)
 class Edge:
     """Struct-like definition of an edge, used in `Topology.edges`."""
 
-    originating_node_id: int | None = field(default=None, converter=_to_optional_int)
+    originating_node_id: int | None = field(
+        default=None, converter=optional_converter(int)
+    )
     """Node ID where the `Edge` **starts**.
 
     An `Edge` is **incoming to** a `Topology` if its `originating_node_id` is `None`
     (see `~Topology.incoming_edge_ids`).
     """
-    ending_node_id: int | None = field(default=None, converter=_to_optional_int)
+    ending_node_id: int | None = field(default=None, converter=optional_converter(int))
     """Node ID where the `Edge` **ends**.
 
     An `Edge` is **outgoing from** a `Topology` if its `ending_node_id` is `None` (see
