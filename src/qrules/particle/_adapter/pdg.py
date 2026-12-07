@@ -101,10 +101,11 @@ def _convert_particle(source: PdgParticle) -> Particle:
         baryon_number=baryon_number,
         flavor_numbers=(strangeness, charmness, bottomness, topness),
     )
-    parity = _to_parity(source.quantum_P)
     if source.is_lepton:
         # QRules convention: fermions and antifermions have opposite intrinsic parity.
-        parity = Parity(+1 if mcid > 0 else -1)
+        parity: Parity | None = Parity(+1 if mcid > 0 else -1)
+    else:
+        parity = _to_parity(source.quantum_P)
     c_parity = _to_parity(source.quantum_C) if source.self_conjugate else None
 
     return Particle(
