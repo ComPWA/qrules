@@ -8,7 +8,7 @@ from attrs.converters import optional
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from qrules.quantum_numbers import Parity
+    from qrules.quantum_numbers import UNKNOWN, Parity
 
 _Input = TypeVar("_Input")
 _Output = TypeVar("_Output")
@@ -36,7 +36,9 @@ def to_fraction(value: SupportsFloat, /) -> Fraction:
     return Fraction(float_value)
 
 
-def to_parity(value: Parity | int, /) -> Parity:
-    from qrules.quantum_numbers import Parity  # ruff: ignore[import-outside-top-level]  # circular import
+def to_parity(value: Parity | int | UNKNOWN, /) -> Parity | UNKNOWN:
+    from qrules.quantum_numbers import UNKNOWN, Parity  # ruff: ignore[import-outside-top-level]  # circular import
 
+    if value is UNKNOWN:
+        return UNKNOWN
     return Parity(value)

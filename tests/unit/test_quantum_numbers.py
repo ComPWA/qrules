@@ -1,10 +1,11 @@
-from copy import deepcopy
+import pickle  # ruff: ignore[suspicious-pickle-import]
+from copy import copy, deepcopy
 from fractions import Fraction
 
 import pytest
 
 from qrules.io._labels import _render_fraction
-from qrules.quantum_numbers import Parity
+from qrules.quantum_numbers import UNKNOWN, Parity
 
 
 def describe_Parity():
@@ -35,7 +36,7 @@ def describe_Parity():
     def it_neg():
         parity = Parity(+1)
         flipped_parity = -parity
-        assert flipped_parity.value == -parity.value
+        assert flipped_parity == Parity(-1)
 
     @pytest.mark.parametrize("value", [-1, +1])
     def it_repr(value):
@@ -48,6 +49,24 @@ def describe_Parity():
             Parity(1.2)  # ty: ignore[invalid-argument-type]
         with pytest.raises(ValueError, match=r"Parity can only be \+1 or -1, not 0"):
             Parity(0)
+
+
+def describe_UNKNOWN():
+    def it_is_distinct_from_known_parities():
+        assert Parity(+1) != UNKNOWN
+        assert Parity(-1) != UNKNOWN
+        assert UNKNOWN is not None
+
+    def it_survives_copy_and_pickle():
+        for copied in [
+            copy(UNKNOWN),
+            deepcopy(UNKNOWN),
+            pickle.loads(pickle.dumps(UNKNOWN)),  # ruff: ignore[suspicious-pickle-usage]
+        ]:
+            assert copied is UNKNOWN
+
+    def it_repr():
+        assert repr(UNKNOWN) == "UNKNOWN"
 
 
 @pytest.mark.parametrize(

@@ -8,7 +8,7 @@ from qrules.conservation_rules import (
     parity_conservation,
     parity_conservation_helicity,
 )
-from qrules.quantum_numbers import NodeQuantumNumbers, Parity
+from qrules.quantum_numbers import UNKNOWN, NodeQuantumNumbers, Parity
 
 
 def describe_parity_conservation():
@@ -107,3 +107,35 @@ def describe_parity_conservation():
             parity_conservation_helicity(in_parities, out_parities, l_magnitude)
             is expected
         )
+
+
+def describe_unknown_parity():
+    @pytest.mark.parametrize(
+        ("in_parities", "out_parities"),
+        [
+            ([UNKNOWN], [Parity(-1), Parity(-1)]),
+            ([Parity(+1)], [UNKNOWN, Parity(-1)]),
+            ([Parity(+1)], [Parity(-1), None]),
+        ],
+    )
+    @pytest.mark.parametrize("l_magnitude", range(3))
+    def it_passes_parity_conservation(in_parities, out_parities, l_magnitude: int):
+        l_mag = NodeQuantumNumbers.l_magnitude(Fraction(l_magnitude))
+        assert parity_conservation(in_parities, out_parities, l_mag) is True
+
+    @pytest.mark.parametrize("parity_prefactor", [-1, +1])
+    @pytest.mark.parametrize("unknown_edge", range(3))
+    def it_passes_parity_conservation_helicity(
+        parity_prefactor: int, unknown_edge: int
+    ):
+        # With all parities known, these edges violate the rule for either prefactor
+        edges = [
+            HelicityParityEdgeInput(parity=-1, spin_magnitude=0, spin_projection=0),
+            HelicityParityEdgeInput(parity=+1, spin_magnitude=0, spin_projection=0),
+            HelicityParityEdgeInput(parity=+1, spin_magnitude=0, spin_projection=0),
+        ]
+        edges[unknown_edge] = HelicityParityEdgeInput(
+            parity=UNKNOWN, spin_magnitude=0, spin_projection=0
+        )
+        prefactor = NodeQuantumNumbers.parity_prefactor(parity_prefactor)
+        assert parity_conservation_helicity(edges[:1], edges[1:], prefactor) is True

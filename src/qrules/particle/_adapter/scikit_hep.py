@@ -11,6 +11,7 @@ from hepunits import GeV
 from particle import Particle as PdgDatabase
 
 from qrules.particle import Particle, ParticleCollection, Spin
+from qrules.particle._adapter import mark_unknown_parities, spatial_parity
 from qrules.quantum_numbers import Parity
 
 if TYPE_CHECKING:
@@ -68,13 +69,13 @@ def __convert_pdg_instance(pdg_particle: PdgDatabase) -> Particle:
     quark_numbers = __compute_quark_numbers(pdg_particle)
     lepton_numbers = __compute_lepton_numbers(pdg_particle)
     if pdg_particle.pdgid.is_lepton:  # convention: C(fermion)=+1
-        parity: Parity | None = Parity(__sign(pdg_particle.pdgid))
+        parity = Parity(__sign(pdg_particle.pdgid))
     else:
-        parity = __create_parity(pdg_particle.P)
+        parity = spatial_parity(__create_parity(pdg_particle.P))
     latex = None
     if pdg_particle.latex_name != "Unknown":
         latex = str(pdg_particle.latex_name)
-    return Particle(
+    particle = Particle(
         name=str(pdg_particle.name),
         latex=latex,
         pid=int(pdg_particle.pdgid),
@@ -95,6 +96,7 @@ def __convert_pdg_instance(pdg_particle: PdgDatabase) -> Particle:
         c_parity=__create_parity(pdg_particle.C),
         g_parity=__create_parity(pdg_particle.G),
     )
+    return mark_unknown_parities(particle)
 
 
 def __compute_quark_numbers(
@@ -183,6 +185,10 @@ def __filter_quark_content(pdg_particle: PdgDatabase) -> str:
 
 
 def __create_parity(parity_enum: enums.Parity) -> Parity | None:
+    """Convert a Scikit-HEP parity, which uses ``Parity.u`` for undefined and unknown.
+
+    Both become `None` here, so that `.mark_unknown_parities` can tell them apart.
+    """
     from particle.particle import enums  # ruff: ignore[import-outside-top-level]
 
     if parity_enum is None or parity_enum == enums.Parity.u:

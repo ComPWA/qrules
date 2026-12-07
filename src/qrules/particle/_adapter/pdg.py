@@ -12,7 +12,8 @@ from pdg.errors import PdgNoDataError
 from pdg.units import convert
 
 from qrules.particle import Particle, ParticleCollection, Spin
-from qrules.quantum_numbers import Parity
+from qrules.particle._adapter import mark_unknown_parities, spatial_parity
+from qrules.quantum_numbers import UNKNOWN, Parity
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -103,30 +104,32 @@ def _convert_particle(source: PdgParticle) -> Particle:
     )
     if source.is_lepton:
         # QRules convention: fermions and antifermions have opposite intrinsic parity.
-        parity: Parity | None = Parity(+1 if mcid > 0 else -1)
+        parity: Parity | UNKNOWN = Parity(+1 if mcid > 0 else -1)
     else:
-        parity = _to_parity(source.quantum_P)
+        parity = spatial_parity(_to_parity(source.quantum_P))
     c_parity = _to_parity(source.quantum_C) if source.self_conjugate else None
 
-    return Particle(
-        name=source.name,
-        pid=mcid,
-        spin=spin,
-        mass=mass,
-        width=width,
-        charge=charge,
-        isospin=isospin,
-        strangeness=strangeness,
-        charmness=charmness,
-        bottomness=bottomness,
-        topness=topness,
-        baryon_number=baryon_number,
-        electron_lepton_number=lepton_numbers[0],
-        muon_lepton_number=lepton_numbers[1],
-        tau_lepton_number=lepton_numbers[2],
-        parity=parity,
-        c_parity=c_parity,
-        g_parity=_to_parity(source.quantum_G),
+    return mark_unknown_parities(
+        Particle(
+            name=source.name,
+            pid=mcid,
+            spin=spin,
+            mass=mass,
+            width=width,
+            charge=charge,
+            isospin=isospin,
+            strangeness=strangeness,
+            charmness=charmness,
+            bottomness=bottomness,
+            topness=topness,
+            baryon_number=baryon_number,
+            electron_lepton_number=lepton_numbers[0],
+            muon_lepton_number=lepton_numbers[1],
+            tau_lepton_number=lepton_numbers[2],
+            parity=parity,
+            c_parity=c_parity,
+            g_parity=_to_parity(source.quantum_G),
+        )
     )
 
 
@@ -229,11 +232,13 @@ def _to_fraction(value: str | None, /) -> Fraction | None:
         return None
 
 
-def _to_parity(value: str | None, /) -> Parity | None:
+def _to_parity(value: str | None, /) -> Parity | UNKNOWN | None:
     if value == "+":
         return Parity(+1)
     if value == "-":
         return Parity(-1)
+    if value == "?":
+        return UNKNOWN
     return None
 
 

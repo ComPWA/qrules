@@ -13,12 +13,25 @@ from functools import total_ordering
 from typing import TYPE_CHECKING, Any, Literal, NewType, Protocol, TypeVar
 
 from attrs import field, frozen
+from typing_extensions import Sentinel
 
 from qrules._attrs import optional_converter
 from qrules._implementers import implement_pretty_repr
 
 if TYPE_CHECKING:
     from collections.abc import Generator
+
+
+UNKNOWN = Sentinel("UNKNOWN")
+"""Value of a parity that exists but whose value is not known.
+
+This is different from `None`, which expresses that a parity (like :math:`C`-parity or
+:math:`G`-parity) is not defined for a particle at all.
+
+A :PEP:`661` sentinel, through its `typing_extensions <typing_extensions.sentinel>`
+backport, so that type checkers can narrow on it. Once Python 3.15 is the minimal
+supported version, the import can switch to the builtin `sentinel`.
+"""
 
 
 def _to_parity_int(value: int | Parity, /) -> Literal[-1, 1]:

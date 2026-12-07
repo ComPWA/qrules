@@ -2357,6 +2357,7 @@ dependencies = [
     { name = "python-constraint2" },
     { name = "pyyaml" },
     { name = "tqdm" },
+    { name = "typing-extensions" },
 ]
 
 [package.optional-dependencies]
@@ -2480,6 +2481,7 @@ requires-dist = [
     { name = "python-constraint2" },
     { name = "pyyaml" },
     { name = "tqdm", specifier = ">=4.24.0" },
+    { name = "typing-extensions", specifier = ">=4.14" },
 ]
 provides-extras = ["pdg", "viz"]
 

@@ -17,7 +17,7 @@ from collections import abc
 from difflib import get_close_matches
 from fractions import Fraction
 from functools import total_ordering
-from typing import TYPE_CHECKING, Any, Literal, Self
+from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar
 
 import attrs
 from attrs import field, frozen
@@ -25,7 +25,7 @@ from attrs.validators import instance_of
 
 from qrules._attrs import optional_converter, to_fraction, to_parity
 from qrules.conservation_rules import GellMannNishijimaInput, gellmann_nishijima
-from qrules.quantum_numbers import Parity, _float_as_signed_str
+from qrules.quantum_numbers import UNKNOWN, Parity, _float_as_signed_str
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
@@ -34,6 +34,12 @@ if TYPE_CHECKING:
     from IPython.lib.pretty import RepresentationPrinter
 
 _LOGGER = logging.getLogger(__name__)
+_P = TypeVar("_P", bound="Parity | UNKNOWN | None")
+_ALWAYS_PRETTY_PRINTED = frozenset({"parity"})
+"""Attributes that are pretty-printed even if they have their default value.
+
+Every particle has a `~Particle.parity`, so it is shown even if it is `.UNKNOWN`.
+"""
 
 
 def _validate_fraction_for_spin(
@@ -141,6 +147,15 @@ class Particle:
     >>> phi.mass
     1.019461
 
+    Every particle has a `parity`, so it is `.UNKNOWN` if not given. The `c_parity` and
+    `g_parity` are `None` if they are not defined for the particle and `.UNKNOWN` if
+    they are defined but not known.
+
+    >>> phi.parity
+    UNKNOWN
+    >>> phi.c_parity is None
+    True
+
     .. note::
 
         As opposed to classes such as `.EdgeQuantumNumbers` and `.NodeQuantumNumbers`,
@@ -166,11 +181,11 @@ class Particle:
     electron_lepton_number: int = field(default=0, validator=instance_of(int))
     muon_lepton_number: int = field(default=0, validator=instance_of(int))
     tau_lepton_number: int = field(default=0, validator=instance_of(int))
-    parity: Parity | None = field(converter=optional_converter(to_parity), default=None)
-    c_parity: Parity | None = field(
+    parity: Parity | UNKNOWN = field(converter=to_parity, default=UNKNOWN)
+    c_parity: Parity | UNKNOWN | None = field(
         converter=optional_converter(to_parity), default=None
     )
-    g_parity: Parity | None = field(
+    g_parity: Parity | UNKNOWN | None = field(
         converter=optional_converter(to_parity), default=None
     )
 
@@ -233,7 +248,10 @@ class Particle:
             with p.group(indent=2, open=f"{class_name}("):
                 for attribute in attrs.fields(type(self)):
                     value = getattr(self, attribute.name)
-                    if value != attribute.default:
+                    if (
+                        attribute.name in _ALWAYS_PRETTY_PRINTED
+                        or value != attribute.default
+                    ):
                         p.breakable()
                         p.text(f"{attribute.name}=")
                         if isinstance(value, Parity):
@@ -434,9 +452,9 @@ def create_particle(  # ruff: ignore[too-many-positional-arguments]
     electron_lepton_number: int | None = None,
     muon_lepton_number: int | None = None,
     tau_lepton_number: int | None = None,
-    parity: int | None = None,
-    c_parity: int | None = None,
-    g_parity: int | None = None,
+    parity: int | Parity | UNKNOWN | None = None,
+    c_parity: int | Parity | UNKNOWN | None = None,
+    g_parity: int | Parity | UNKNOWN | None = None,
 ) -> Particle:
     return Particle(
         name=name or template_particle.name,
@@ -457,10 +475,18 @@ def create_particle(  # ruff: ignore[too-many-positional-arguments]
         muon_lepton_number=(muon_lepton_number or template_particle.muon_lepton_number),
         tau_lepton_number=(tau_lepton_number or template_particle.tau_lepton_number),
         isospin=template_particle.isospin if isospin is None else isospin,
-        parity=template_particle.parity if parity is None else Parity(parity),
-        c_parity=template_particle.c_parity if c_parity is None else Parity(c_parity),
-        g_parity=template_particle.g_parity if g_parity is None else Parity(g_parity),
+        parity=_override_parity(template_particle.parity, parity),
+        c_parity=_override_parity(template_particle.c_parity, c_parity),
+        g_parity=_override_parity(template_particle.g_parity, g_parity),
     )
+
+
+def _override_parity(
+    template_value: _P, value: int | Parity | UNKNOWN | None, /
+) -> _P | Parity | UNKNOWN:
+    if value is None:
+        return template_value
+    return to_parity(value)
 
 
 def create_antiparticle(
@@ -471,12 +497,6 @@ def create_antiparticle(
     isospin: Spin | None = None
     if template_particle.isospin:
         isospin = -template_particle.isospin
-    parity: Parity | None = None
-    if template_particle.parity is not None:
-        if template_particle.spin.denominator == 1:
-            parity = template_particle.parity
-        else:
-            parity = -template_particle.parity
     return Particle(
         name=new_name or "anti-" + template_particle.name,
         pid=-template_particle.pid,
@@ -494,10 +514,17 @@ def create_antiparticle(
         electron_lepton_number=-template_particle.electron_lepton_number,
         muon_lepton_number=-template_particle.muon_lepton_number,
         tau_lepton_number=-template_particle.tau_lepton_number,
-        parity=parity,
+        parity=_antiparticle_parity(template_particle),
         c_parity=template_particle.c_parity,
         g_parity=template_particle.g_parity,
     )
+
+
+def _antiparticle_parity(particle: Particle, /) -> Parity | UNKNOWN:
+    """Fermions and antifermions have opposite parity, bosons and antibosons the same."""
+    if isinstance(particle.parity, Parity) and particle.spin.denominator != 1:
+        return -particle.parity
+    return particle.parity
 
 
 PyPIPackage = Literal["particle", "pdg"]
