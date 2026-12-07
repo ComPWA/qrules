@@ -84,7 +84,7 @@ def describe_g_parity_conservation():
                             pid=-100,
                         ),
                     ],
-                    GParityNodeInput(l_magnitude=l_magnitude, s_magnitude=0),
+                    GParityNodeInput(l_magnitude, s_magnitude=0),
                 ),
                 (-1) ** (l_magnitude + isospin) == g_parity,
             )

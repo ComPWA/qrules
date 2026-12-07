@@ -51,7 +51,7 @@ def describe_c_parity_conservation():
                         CParityEdgeInput(spin_magnitude=0, pid=100),
                         CParityEdgeInput(spin_magnitude=0, pid=-100),
                     ],
-                    CParityNodeInput(l_magnitude=l_magnitude, s_magnitude=0),
+                    CParityNodeInput(l_magnitude, s_magnitude=0),
                 ),
                 (-1) ** l_magnitude == c_parity,
             )
@@ -71,10 +71,7 @@ def describe_c_parity_conservation():
                         CParityEdgeInput(spin_magnitude=0.5, pid=100),
                         CParityEdgeInput(spin_magnitude=0.5, pid=-100),
                     ],
-                    CParityNodeInput(
-                        l_magnitude=l_magnitude,
-                        s_magnitude=s_magnitude,
-                    ),
+                    CParityNodeInput(l_magnitude, s_magnitude),
                 ),
                 (s_magnitude + l_magnitude) % 2 == abs(c_parity - 1) / 2,
             )
