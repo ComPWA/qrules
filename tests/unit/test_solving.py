@@ -12,7 +12,7 @@ from qrules.conservation_rules import (
     spin_magnitude_conservation,
     spin_validity,
 )
-from qrules.quantum_numbers import EdgeQuantumNumbers, NodeQuantumNumbers, Parity
+from qrules.quantum_numbers import UNKNOWN, EdgeQuantumNumbers, NodeQuantumNumbers
 from qrules.solving import CSPSolver, QNProblemSet, filter_quantum_number_problem_set
 
 if TYPE_CHECKING:
@@ -103,7 +103,7 @@ def describe_get_candidate_states():
         solved_value: int | None, expected: bool
     ):
         get_candidate_states = getattr(qrules.solving, "__get_candidate_states")
-        unknown = Parity.UNKNOWN.value
+        unknown = UNKNOWN
         candidate = {EdgeQuantumNumbers.pid: 23, EdgeQuantumNumbers.c_parity: unknown}
         state = {EdgeQuantumNumbers.pid: 23, EdgeQuantumNumbers.c_parity: solved_value}
         candidates = get_candidate_states(state, [candidate])

@@ -11,12 +11,12 @@ from typing import Any
 import attrs
 
 from qrules.particle import Parity, Particle, ParticleCollection, Spin
-from qrules.quantum_numbers import InteractionProperties
+from qrules.quantum_numbers import UNKNOWN, InteractionProperties
 from qrules.topology import Edge, FrozenTransition, Topology
 from qrules.transition import ReactionInfo, State
 
 _UNKNOWN_PARITY = "?"
-"""Serialized value of `.Parity.UNKNOWN`."""
+"""Serialized value of an `.UNKNOWN` parity."""
 
 
 def from_particle_collection(particles: ParticleCollection) -> dict:
@@ -51,9 +51,9 @@ def _value_serializer(inst: type, field: attrs.Attribute, value: Any) -> Any:  #
     if not isinstance(inst, (ReactionInfo, State, FrozenTransition)):  # ruff: ignore[collapsible-if]
         if isinstance(value, Particle):
             return value.name
+    if value is UNKNOWN:
+        return {"value": _UNKNOWN_PARITY}
     if isinstance(value, Parity):
-        if value.is_unknown:
-            return {"value": _UNKNOWN_PARITY}
         return {"value": value.value}
     if isinstance(value, Spin):
         return {
@@ -84,9 +84,9 @@ def build_particle(definition: dict) -> Particle:
     return Particle(**definition)
 
 
-def _build_parity(definition: dict) -> Parity:
+def _build_parity(definition: dict) -> Parity | UNKNOWN:
     if definition["value"] == _UNKNOWN_PARITY:
-        return Parity.UNKNOWN
+        return UNKNOWN
     return Parity(**definition)
 
 

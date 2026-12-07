@@ -2,7 +2,7 @@ import pytest
 
 from qrules.particle import Particle, Spin
 from qrules.particle._adapter import mark_unknown_parities
-from qrules.quantum_numbers import Parity
+from qrules.quantum_numbers import UNKNOWN
 
 
 def describe_mark_unknown_parities():
@@ -17,8 +17,8 @@ def describe_mark_unknown_parities():
             name="X0", pid=1, mass=1.0, spin=0, parity=-1, isospin=Spin(1, 0)
         )
         marked = mark_unknown_parities(particle)
-        assert marked.c_parity == Parity.UNKNOWN
-        assert marked.g_parity == Parity.UNKNOWN
+        assert marked.c_parity == UNKNOWN
+        assert marked.g_parity == UNKNOWN
 
     def it_marks_only_g_parity_of_charged_meson_as_unknown():
         particle = Particle(
@@ -32,12 +32,12 @@ def describe_mark_unknown_parities():
         )
         marked = mark_unknown_parities(particle)
         assert marked.c_parity is None
-        assert marked.g_parity == Parity.UNKNOWN
+        assert marked.g_parity == UNKNOWN
 
     def it_does_not_mark_g_parity_without_isospin():
         particle = Particle(name="X0", pid=1, mass=1.0, spin=1, parity=-1)
         marked = mark_unknown_parities(particle)
-        assert marked.c_parity == Parity.UNKNOWN
+        assert marked.c_parity == UNKNOWN
         assert marked.g_parity is None
 
     @pytest.mark.parametrize(

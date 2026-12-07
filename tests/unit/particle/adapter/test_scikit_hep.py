@@ -3,7 +3,7 @@ from importlib.metadata import version
 import pytest
 
 from qrules.particle import ParticleCollection, _get_name_root, create_antiparticle
-from qrules.quantum_numbers import Parity
+from qrules.quantum_numbers import UNKNOWN, Parity
 
 
 def _get_omega_mesons() -> list[str]:
@@ -101,10 +101,10 @@ def describe_load_pdg():
             ("pi+", Parity(-1), None, Parity(-1)),
             ("pi0", Parity(-1), Parity(+1), Parity(-1)),
             ("K+", Parity(-1), None, None),
-            ("Z0", Parity.UNKNOWN, Parity.UNKNOWN, None),
-            ("W+", Parity.UNKNOWN, None, None),
-            ("D(s)*+", Parity.UNKNOWN, None, None),
-            ("Xi(1690)-", Parity.UNKNOWN, None, None),
+            ("Z0", UNKNOWN, UNKNOWN, None),
+            ("W+", UNKNOWN, None, None),
+            ("D(s)*+", UNKNOWN, None, None),
+            ("Xi(1690)-", UNKNOWN, None, None),
         ],
     )
     def it_distinguishes_unknown_from_undefined_parities(

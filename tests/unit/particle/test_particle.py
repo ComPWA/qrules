@@ -18,7 +18,7 @@ from qrules.particle import (
     create_particle,
     load_pdg,
 )
-from qrules.quantum_numbers import Parity
+from qrules.quantum_numbers import UNKNOWN, Parity
 
 
 def gen_namespace_with_fraction():
@@ -67,7 +67,7 @@ def describe_Particle():
         [
             (Parity(-1), "parity=-1,"),
             (Parity(+1), "parity=+1,"),
-            (Parity.UNKNOWN, "parity=Parity.UNKNOWN,"),
+            (UNKNOWN, "parity=UNKNOWN,"),
         ],
     )
     def it_pretty_prints_parity(parity: Parity, expected: str):
@@ -77,7 +77,7 @@ def describe_Particle():
     def it_pretty_prints_unknown_parity_from_database(
         particle_database: ParticleCollection,
     ):
-        assert "parity=Parity.UNKNOWN," in pretty(particle_database["D(s)*+"])
+        assert "parity=UNKNOWN," in pretty(particle_database["D(s)*+"])
 
     def it_exceptions():
         test_state = Particle(
@@ -110,7 +110,7 @@ def describe_Particle():
 
     def it_has_unknown_parity_by_default():
         particle = Particle(name="X", pid=1, mass=1.0, spin=0)
-        assert particle.parity == Parity.UNKNOWN
+        assert particle.parity == UNKNOWN
         assert particle.c_parity is None
         assert particle.g_parity is None
 
@@ -383,14 +383,14 @@ def describe_create_particle():
     def it_overwrites_parities(particle_database: ParticleCollection):
         new_particle = create_particle(
             particle_database["pi0"],
-            parity=Parity.UNKNOWN,
+            parity=UNKNOWN,
             c_parity=-1,
             g_parity=Parity(+1),
         )
-        assert new_particle.parity == Parity.UNKNOWN
+        assert new_particle.parity == UNKNOWN
         assert new_particle.c_parity == Parity(-1)
         assert new_particle.g_parity == Parity(+1)
 
     def it_keeps_unknown_parity_of_template(particle_database: ParticleCollection):
         new_particle = create_particle(particle_database["Z0"], name="new Z0")
-        assert new_particle.parity == Parity.UNKNOWN
+        assert new_particle.parity == UNKNOWN

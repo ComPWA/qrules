@@ -12,7 +12,7 @@ from particle import Particle as PdgDatabase
 
 from qrules.particle import Particle, ParticleCollection, Spin
 from qrules.particle._adapter import mark_unknown_parities
-from qrules.quantum_numbers import Parity
+from qrules.quantum_numbers import UNKNOWN, Parity
 
 if TYPE_CHECKING:
     from particle.particle import enums
@@ -71,7 +71,7 @@ def __convert_pdg_instance(pdg_particle: PdgDatabase) -> Particle:
     if pdg_particle.pdgid.is_lepton:  # convention: C(fermion)=+1
         parity = Parity(__sign(pdg_particle.pdgid))
     else:  # every particle has a parity, so a missing one is unknown
-        parity = __create_parity(pdg_particle.P) or Parity.UNKNOWN
+        parity = __create_parity(pdg_particle.P) or UNKNOWN
     latex = None
     if pdg_particle.latex_name != "Unknown":
         latex = str(pdg_particle.latex_name)

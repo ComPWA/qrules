@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from fractions import Fraction
 from functools import total_ordering
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, NewType, Protocol, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, NewType, Protocol, TypeVar
 
 from attrs import field, frozen
 from typing_extensions import Sentinel
@@ -22,7 +22,10 @@ if TYPE_CHECKING:
 
 
 UNKNOWN = Sentinel("UNKNOWN")
-"""Value of a `Parity` that exists but whose value is not known.
+"""Value of a parity that exists but whose value is not known.
+
+This is different from `None`, which expresses that a parity (like :math:`C`-parity or
+:math:`G`-parity) is not defined for a particle at all.
 
 A :PEP:`661` sentinel, through its ``typing_extensions`` backport, so that type checkers
 can narrow on it. Once Python 3.15 is the minimal supported version, the import can
@@ -30,11 +33,9 @@ switch to the builtin ``sentinel()``.
 """
 
 
-def _to_parity_value(value: int | Parity | UNKNOWN) -> Literal[-1, 1] | UNKNOWN:
+def _to_parity_int(value: int | Parity) -> Literal[-1, 1]:
     if isinstance(value, Parity):
         return value.value
-    if value is UNKNOWN:
-        return UNKNOWN
     if not isinstance(value, int):
         msg = f"Parity must be an integer, not {type(value)}"
         raise TypeError(msg)
@@ -42,36 +43,14 @@ def _to_parity_value(value: int | Parity | UNKNOWN) -> Literal[-1, 1] | UNKNOWN:
         return -1
     if value == +1:
         return 1
-    msg = f"Parity can only be +1, -1, or unknown, not {value}"
+    msg = f"Parity can only be +1 or -1, not {value}"
     raise ValueError(msg)
 
 
 @total_ordering
 @frozen(eq=False, hash=True, order=False, repr=False)
 class Parity:  # ruff: ignore[eq-without-hash]
-    """Intrinsic parity that is either :math:`+1`, :math:`-1`, or unknown.
-
-    Use `Parity.UNKNOWN` for a parity that exists, but whose value is not (yet) known.
-    This is different from `None`, which expresses that a parity (like C-parity or
-    G-parity) is not defined for a particle at all.
-
-    >>> Parity(+1)
-    Parity(+1)
-    >>> -Parity(-1)
-    Parity(+1)
-    >>> Parity.UNKNOWN
-    Parity.UNKNOWN
-    >>> -Parity.UNKNOWN
-    Parity.UNKNOWN
-    """
-
-    value: Literal[-1, 1] | UNKNOWN = field(converter=_to_parity_value)
-    UNKNOWN: ClassVar[Parity]
-    """A parity that exists, but whose value is unknown."""
-
-    @property
-    def is_unknown(self) -> bool:
-        return self.value is UNKNOWN
+    value: Literal[-1, 1] = field(converter=_to_parity_int)
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, Parity):
@@ -79,37 +58,18 @@ class Parity:  # ruff: ignore[eq-without-hash]
         return self.value == other
 
     def __gt__(self, other: Any) -> bool:
-        # Total order for sorting: None < UNKNOWN < -1 < +1
         if other is None:
             return True
-        if isinstance(other, Parity):
-            return self.__sort_key() > other.__sort_key()
-        return int(self) > int(other)
-
-    def __sort_key(self) -> int:
-        if self.value is UNKNOWN:
-            return -2
-        return self.value
+        return self.value > int(other)
 
     def __int__(self) -> Literal[-1, 1]:
-        if self.value is UNKNOWN:
-            msg = "Cannot convert an unknown parity to int"
-            raise ValueError(msg)
         return self.value
 
     def __neg__(self) -> Parity:
-        if self.value is UNKNOWN:
-            return self
         return Parity(-self.value)
 
     def __repr__(self) -> str:
-        class_name = type(self).__name__
-        if self.value is UNKNOWN:
-            return f"{class_name}.UNKNOWN"
-        return f"{class_name}({_float_as_signed_str(self.value)})"
-
-
-Parity.UNKNOWN = Parity(UNKNOWN)
+        return f"{type(self).__name__}({_float_as_signed_str(self.value)})"
 
 
 def _float_as_signed_str(value: float) -> str:

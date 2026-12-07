@@ -8,7 +8,7 @@ from qrules.conservation_rules import (
     GParityNodeInput,
     g_parity_conservation,
 )
-from qrules.quantum_numbers import Parity
+from qrules.quantum_numbers import UNKNOWN, Parity
 
 
 def describe_g_parity_conservation():
@@ -128,9 +128,9 @@ def describe_unknown_g_parity():
     @pytest.mark.parametrize(
         ("g_parity_in", "g_parities_out"),
         [
-            (Parity.UNKNOWN, (Parity(-1), Parity(-1))),
-            (Parity(-1), (Parity.UNKNOWN, Parity(-1))),
-            (Parity(+1), (Parity(-1), Parity.UNKNOWN)),
+            (UNKNOWN, (Parity(-1), Parity(-1))),
+            (Parity(-1), (UNKNOWN, Parity(-1))),
+            (Parity(+1), (Parity(-1), UNKNOWN)),
         ],
     )
     def it_passes_if_one_state_is_unknown(
@@ -150,7 +150,7 @@ def describe_unknown_g_parity():
 
     @pytest.mark.parametrize(
         ("g_parity_in", "expected"),
-        [(Parity(-1), True), (Parity(+1), False), (Parity.UNKNOWN, True)],
+        [(Parity(-1), True), (Parity(+1), False), (UNKNOWN, True)],
     )
     def it_uses_g_parity_of_boson_pair(g_parity_in: Parity, expected: bool):
         # G of a boson-antiboson pair is (-1)^(L+I), independent of individual parities
@@ -161,7 +161,7 @@ def describe_unknown_g_parity():
         ]
         outgoing = [
             GParityEdgeInput(
-                isospin_magnitude=1, spin_magnitude=0, pid=pid, g_parity=Parity.UNKNOWN
+                isospin_magnitude=1, spin_magnitude=0, pid=pid, g_parity=UNKNOWN
             )
             for pid in (+5, -5)
         ]
@@ -180,7 +180,7 @@ def describe_unknown_g_parity():
         ]
         outgoing = [
             GParityEdgeInput(
-                isospin_magnitude=0, spin_magnitude=0, pid=1, g_parity=Parity.UNKNOWN
+                isospin_magnitude=0, spin_magnitude=0, pid=1, g_parity=UNKNOWN
             )
         ]
         node = GParityNodeInput(

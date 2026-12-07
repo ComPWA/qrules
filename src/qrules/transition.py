@@ -67,7 +67,7 @@ angular momentum and coupled spins as well on the interaction nodes.
 UnknownParityHandling = Literal["exclude", "include"]
 """How to handle intermediate particles with an unknown parity.
 
-- ``"exclude"``: particles with a `.Parity.UNKNOWN` parity, :math:`C`-parity, or
+- ``"exclude"``: particles with an `.UNKNOWN` parity, :math:`C`-parity, or
   :math:`G`-parity are not used as intermediate states.
 - ``"include"``: such particles are used as intermediate states. The conservation rules
   cannot check an unknown parity, so the solutions contain the :math:`LS`-couplings of

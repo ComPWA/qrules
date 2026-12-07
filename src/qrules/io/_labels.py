@@ -322,7 +322,7 @@ def _(_: None) -> str:
 @as_latex.register(type(UNKNOWN))
 @as_string.register(type(UNKNOWN))
 def _(_: UNKNOWN) -> str:
-    """Render the value of an unknown `.Parity`, for instance in edge properties."""
+    """Render an `.UNKNOWN` parity, for instance in edge properties."""
     return "?"
 
 

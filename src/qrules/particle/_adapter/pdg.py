@@ -13,7 +13,7 @@ from pdg.units import convert
 
 from qrules.particle import Particle, ParticleCollection, Spin
 from qrules.particle._adapter import mark_unknown_parities
-from qrules.quantum_numbers import Parity
+from qrules.quantum_numbers import UNKNOWN, Parity
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -103,7 +103,7 @@ def _convert_particle(source: PdgParticle) -> Particle:
         flavor_numbers=(strangeness, charmness, bottomness, topness),
     )
     # Every particle has a parity, so a missing one is unknown
-    parity = _to_parity(source.quantum_P) or Parity.UNKNOWN
+    parity = _to_parity(source.quantum_P) or UNKNOWN
     if source.is_lepton:
         # QRules convention: fermions and antifermions have opposite intrinsic parity.
         parity = Parity(+1 if mcid > 0 else -1)
@@ -233,13 +233,13 @@ def _to_fraction(value: str | None) -> Fraction | None:
         return None
 
 
-def _to_parity(value: str | None) -> Parity | None:
+def _to_parity(value: str | None) -> Parity | UNKNOWN | None:
     if value == "+":
         return Parity(+1)
     if value == "-":
         return Parity(-1)
     if value == "?":
-        return Parity.UNKNOWN
+        return UNKNOWN
     return None
 
 

@@ -8,7 +8,7 @@ from qrules.conservation_rules import (
     parity_conservation,
     parity_conservation_helicity,
 )
-from qrules.quantum_numbers import NodeQuantumNumbers, Parity
+from qrules.quantum_numbers import UNKNOWN, NodeQuantumNumbers, Parity
 
 
 def describe_parity_conservation():
@@ -113,8 +113,8 @@ def describe_unknown_parity():
     @pytest.mark.parametrize(
         ("in_parities", "out_parities"),
         [
-            ([Parity.UNKNOWN], [Parity(-1), Parity(-1)]),
-            ([Parity(+1)], [Parity.UNKNOWN, Parity(-1)]),
+            ([UNKNOWN], [Parity(-1), Parity(-1)]),
+            ([Parity(+1)], [UNKNOWN, Parity(-1)]),
             ([Parity(+1)], [Parity(-1), None]),
         ],
     )
@@ -135,7 +135,7 @@ def describe_unknown_parity():
             HelicityParityEdgeInput(parity=+1, spin_magnitude=0, spin_projection=0),
         ]
         edges[unknown_edge] = HelicityParityEdgeInput(
-            parity=Parity.UNKNOWN, spin_magnitude=0, spin_projection=0
+            parity=UNKNOWN, spin_magnitude=0, spin_projection=0
         )
         prefactor = NodeQuantumNumbers.parity_prefactor(parity_prefactor)
         assert parity_conservation_helicity(edges[:1], edges[1:], prefactor) is True

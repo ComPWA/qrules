@@ -46,6 +46,7 @@ type checks on `.parity_conservation_helicity`.
     :doc:`/usage/conservation`
 """
 
+import math
 import operator
 from collections.abc import Callable, Iterable
 from copy import deepcopy
@@ -58,9 +59,9 @@ from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 from attrs import define, field, frozen
 
 from qrules._attrs import optional_converter, to_fraction, to_parity
+from qrules.quantum_numbers import UNKNOWN, Parity, QuantumNumberType, arange
 from qrules.quantum_numbers import EdgeQuantumNumbers as EdgeQN
 from qrules.quantum_numbers import NodeQuantumNumbers as NodeQN
-from qrules.quantum_numbers import Parity, QuantumNumberType, arange
 
 _RuleClass = TypeVar("_RuleClass", bound=type[object])
 
@@ -228,13 +229,13 @@ def parity_conservation(
     return True
 
 
-def _all_parities_known(parities: Iterable[Parity | None]) -> bool:
-    return all(p is not None and not p.is_unknown for p in parities)
+def _all_parities_known(parities: Iterable[Parity | UNKNOWN | None]) -> bool:
+    return all(isinstance(p, Parity) for p in parities)
 
 
 @frozen
 class HelicityParityEdgeInput:
-    parity: EdgeParity = field(converter=to_parity)
+    parity: EdgeParity | UNKNOWN = field(converter=to_parity)
     spin_magnitude: EdgeSpinMagnitude = field(converter=to_fraction)
     spin_projection: EdgeSpinProjection = field(converter=to_fraction)
 
@@ -266,10 +267,12 @@ def parity_conservation_helicity(
     """
     if len(ingoing_edge_qns) == 1 and len(outgoing_edge_qns) == 2:
         edge_qns = ingoing_edge_qns + outgoing_edge_qns
-        if not _all_parities_known(x.parity for x in edge_qns):
+        parities = [x.parity for x in edge_qns]
+        known_parities = [int(p) for p in parities if isinstance(p, Parity)]
+        if len(known_parities) != len(parities):
             return True
         out_spins = [x.spin_magnitude for x in outgoing_edge_qns]
-        parity_product = reduce(lambda x, y: x * int(y.parity), edge_qns, 1)
+        parity_product = math.prod(known_parities)
 
         prefactor = parity_product * (-1.0) ** (
             sum(out_spins) - ingoing_edge_qns[0].spin_magnitude
@@ -286,7 +289,7 @@ def parity_conservation_helicity(
 class CParityEdgeInput:
     spin_magnitude: EdgeSpinMagnitude = field(converter=to_fraction)
     pid: EdgePid = field(converter=int)
-    c_parity: EdgeCParity | None = field(
+    c_parity: EdgeCParity | UNKNOWN | None = field(
         converter=optional_converter(to_parity), default=None
     )
 
@@ -341,10 +344,10 @@ def c_parity_conservation(
     return c_parity_in == c_parity_out
 
 
-def _known_parity_value(parity: Parity | None) -> int | None:
-    if parity is None or parity.is_unknown:
-        return None
-    return int(parity)
+def _known_parity_value(parity: Parity | UNKNOWN | None) -> int | None:
+    if isinstance(parity, Parity):
+        return int(parity)
+    return None
 
 
 @frozen
@@ -352,7 +355,7 @@ class GParityEdgeInput:
     isospin_magnitude: EdgeIsospinMagnitude = field(converter=to_fraction)
     spin_magnitude: EdgeSpinMagnitude = field(converter=to_fraction)
     pid: EdgePid = field(converter=int)
-    g_parity: EdgeGParity | None = field(
+    g_parity: EdgeGParity | UNKNOWN | None = field(
         converter=optional_converter(to_parity), default=None
     )
 

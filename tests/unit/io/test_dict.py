@@ -4,7 +4,7 @@ from jsonschema import ValidationError
 from qrules import io
 from qrules.io._dict import validate_particle_collection
 from qrules.particle import Particle, ParticleCollection
-from qrules.quantum_numbers import Parity
+from qrules.quantum_numbers import UNKNOWN
 
 
 def describe_serialization():
@@ -23,8 +23,8 @@ def describe_serialization():
             pid=1,
             mass=1.0,
             spin=0,
-            parity=Parity.UNKNOWN,
-            c_parity=Parity.UNKNOWN,
+            parity=UNKNOWN,
+            c_parity=UNKNOWN,
             g_parity=-1,
         )
         definition = io.asdict(particle)

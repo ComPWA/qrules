@@ -6,7 +6,7 @@ from pdg.errors import PdgNoDataError
 
 from qrules.particle import ParticleCollection, load_pdg
 from qrules.particle._adapter.pdg import _load_pdg_particles, _to_mass, _to_width
-from qrules.quantum_numbers import Parity
+from qrules.quantum_numbers import UNKNOWN, Parity
 
 
 @pytest.fixture(scope="module")
@@ -66,9 +66,9 @@ def describe_load_pdg():
         ("mcid", "parity", "c_parity", "g_parity"),
         [
             (111, Parity(-1), Parity(+1), Parity(-1)),
-            (23, Parity.UNKNOWN, Parity.UNKNOWN, None),  # Z0: P not listed
-            (24, Parity.UNKNOWN, None, None),  # W+: P not listed
-            (203312, Parity.UNKNOWN, None, None),  # Xi(1690)-: P listed as "?"
+            (23, UNKNOWN, UNKNOWN, None),  # Z0: P not listed
+            (24, UNKNOWN, None, None),  # W+: P not listed
+            (203312, UNKNOWN, None, None),  # Xi(1690)-: P listed as "?"
         ],
     )
     def it_distinguishes_unknown_from_undefined_parities(

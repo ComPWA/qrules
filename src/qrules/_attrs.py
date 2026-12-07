@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, SupportsFloat, TypeVar
 
 from attrs.converters import optional
 
-from qrules.quantum_numbers import Parity
+from qrules.quantum_numbers import UNKNOWN, Parity
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -36,5 +36,7 @@ def to_fraction(value: SupportsFloat) -> Fraction:
     return Fraction(float_value)
 
 
-def to_parity(value: Parity | int) -> Parity:
+def to_parity(value: Parity | int | UNKNOWN) -> Parity | UNKNOWN:
+    if value is UNKNOWN:
+        return UNKNOWN
     return Parity(value)
