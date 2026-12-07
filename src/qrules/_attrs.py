@@ -5,18 +5,17 @@ from typing import TYPE_CHECKING, SupportsFloat, TypeVar
 
 from attrs.converters import optional
 
-from qrules.quantum_numbers import UNKNOWN, Parity
-
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from qrules.quantum_numbers import UNKNOWN, Parity
 
 _Input = TypeVar("_Input")
 _Output = TypeVar("_Output")
 
 
 def optional_converter(
-    converter: Callable[[_Input], _Output],
-    /,
+    converter: Callable[[_Input], _Output], /
 ) -> Callable[[_Input | None], _Output | None]:
     """Preserve the input and output types of an optional attrs converter.
 
@@ -38,6 +37,8 @@ def to_fraction(value: SupportsFloat, /) -> Fraction:
 
 
 def to_parity(value: Parity | int | UNKNOWN, /) -> Parity | UNKNOWN:
+    from qrules.quantum_numbers import UNKNOWN, Parity  # ruff: ignore[import-outside-top-level]  # circular import
+
     if value is UNKNOWN:
         return UNKNOWN
     return Parity(value)

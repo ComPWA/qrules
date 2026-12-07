@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, Literal, NewType, Protocol, TypeVar
 from attrs import field, frozen
 from typing_extensions import Sentinel
 
+from qrules._attrs import optional_converter
 from qrules._implementers import implement_pretty_repr
 
 if TYPE_CHECKING:
@@ -190,24 +191,6 @@ NodeQuantumNumberTypes = QuantumNumberType[NodeQuantumNumber]
 """Type-Union for accessing the keys of the dicts in `.NodeSettings`"""
 
 
-def _to_optional_float(optional_float: float | None, /) -> float | None:
-    if optional_float is None:
-        return None
-    return float(optional_float)
-
-
-def _to_optional_fraction(optional_fraction: Fraction | None, /) -> Fraction | None:
-    if optional_fraction is None:
-        return None
-    return Fraction(optional_fraction)
-
-
-def _to_optional_int(optional_int: int | None, /) -> int | None:
-    if optional_int is None:
-        return None
-    return int(optional_int)
-
-
 def _none_first(value: float | None, /) -> tuple[bool, float]:
     """Sort key that orders `None` before any number.
 
@@ -240,14 +223,18 @@ class InteractionProperties:
     """
 
     l_magnitude: int | None = field(  # L cannot be half integer
-        default=None, converter=_to_optional_int
+        default=None, converter=optional_converter(int)
     )
-    l_projection: int | None = field(default=None, converter=_to_optional_int)
-    s_magnitude: Fraction | None = field(default=None, converter=_to_optional_fraction)
-    s_projection: Fraction | None = field(default=None, converter=_to_optional_fraction)
+    l_projection: int | None = field(default=None, converter=optional_converter(int))
+    s_magnitude: Fraction | None = field(
+        default=None, converter=optional_converter(Fraction)
+    )
+    s_projection: Fraction | None = field(
+        default=None, converter=optional_converter(Fraction)
+    )
     parity_prefactor: float | None = field(
         default=None,
-        converter=_to_optional_float,
+        converter=optional_converter(float),
         order=_none_first,
     )
 
