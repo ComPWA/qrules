@@ -229,7 +229,7 @@ def parity_conservation(
     return True
 
 
-def _all_parities_known(parities: Iterable[Parity | UNKNOWN | None]) -> bool:
+def _all_parities_known(parities: Iterable[Parity | UNKNOWN | None], /) -> bool:
     return all(isinstance(p, Parity) for p in parities)
 
 
@@ -344,7 +344,7 @@ def c_parity_conservation(
     return c_parity_in == c_parity_out
 
 
-def _known_parity_value(parity: Parity | UNKNOWN | None) -> int | None:
+def _known_parity_value(parity: Parity | UNKNOWN | None, /) -> int | None:
     if isinstance(parity, Parity):
         return int(parity)
     return None

@@ -84,7 +84,7 @@ def build_particle(definition: dict) -> Particle:
     return Particle(**definition)
 
 
-def _build_parity(definition: dict) -> Parity | UNKNOWN:
+def _build_parity(definition: dict, /) -> Parity | UNKNOWN:
     if definition["value"] == _UNKNOWN_PARITY:
         return UNKNOWN
     return Parity(definition["value"])

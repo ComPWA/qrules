@@ -82,11 +82,12 @@ class FrozenDict(frozendict, Generic[KT, VT]):
 
 def _convert_mapping_to_sorted_tuple(
     mapping: Mapping[SortableT, VT],
+    /,
 ) -> tuple[tuple[SortableT, VT], ...]:
     return tuple((key, mapping[key]) for key in sorted(mapping.keys()))
 
 
-def _to_optional_int(optional_int: int | None) -> int | None:
+def _to_optional_int(optional_int: int | None, /) -> int | None:
     if optional_int is None:
         return None
     return int(optional_int)
@@ -349,11 +350,11 @@ def get_originating_node_list(
     return [node_id for node_id in map(__get_originating_node, edge_ids) if node_id]
 
 
-def _to_mutable_topology_nodes(inst: Iterable[int]) -> set[int]:
+def _to_mutable_topology_nodes(inst: Iterable[int], /) -> set[int]:
     return set(inst)
 
 
-def _to_mutable_topology_edges(inst: Mapping[int, Edge]) -> dict[int, Edge]:
+def _to_mutable_topology_edges(inst: Mapping[int, Edge], /) -> dict[int, Edge]:
     return dict(inst)
 
 

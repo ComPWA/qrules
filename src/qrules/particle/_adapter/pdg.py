@@ -132,7 +132,7 @@ def _convert_particle(source: PdgParticle) -> Particle:
     )
 
 
-def _to_integer_charge(value: float) -> int:
+def _to_integer_charge(value: float, /) -> int:
     if not float(value).is_integer():
         msg = f"QRules does not support fractional charge {value}"
         raise ValueError(msg)
@@ -222,7 +222,7 @@ def _central_value_from_range(value: str) -> float | None:
     return sum(numbers) / 2
 
 
-def _to_fraction(value: str | None) -> Fraction | None:
+def _to_fraction(value: str | None, /) -> Fraction | None:
     if value is None:
         return None
     try:

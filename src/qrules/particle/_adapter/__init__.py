@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from qrules.particle import Particle
 
 
-def mark_unknown_parities(particle: Particle) -> Particle:
+def mark_unknown_parities(particle: Particle, /) -> Particle:
     """Distinguish C- and G-parities that are not defined from those that are unknown.
 
     Particle databases do not consistently distinguish a parity that does not exist for
@@ -42,15 +42,15 @@ def spatial_parity(parity: Parity | UNKNOWN | None, /) -> Parity | UNKNOWN:
     return parity
 
 
-def _has_c_parity(particle: Particle) -> bool:
+def _has_c_parity(particle: Particle, /) -> bool:
     return particle.charge == 0 and _is_flavorless_boson(particle)
 
 
-def _has_g_parity(particle: Particle) -> bool:
+def _has_g_parity(particle: Particle, /) -> bool:
     return particle.isospin is not None and _is_flavorless_boson(particle)
 
 
-def _is_flavorless_boson(particle: Particle) -> bool:
+def _is_flavorless_boson(particle: Particle, /) -> bool:
     return not any((
         particle.baryon_number,
         particle.strangeness,

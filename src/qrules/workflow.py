@@ -236,7 +236,7 @@ def filter_intermediate_particles(
     )
 
 
-def _has_unknown_parity(particle: Particle) -> bool:
+def _has_unknown_parity(particle: Particle, /) -> bool:
     parities = (particle.parity, particle.c_parity, particle.g_parity)
     return any(p is UNKNOWN for p in parities)
 
