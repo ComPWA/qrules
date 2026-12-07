@@ -17,7 +17,7 @@ from collections import abc
 from difflib import get_close_matches
 from fractions import Fraction
 from functools import total_ordering
-from typing import TYPE_CHECKING, Any, Literal, Self
+from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar
 
 import attrs
 from attrs import field, frozen
@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from IPython.lib.pretty import RepresentationPrinter
 
 _LOGGER = logging.getLogger(__name__)
+_P = TypeVar("_P", bound="Parity | UNKNOWN | None")
 _ALWAYS_PRETTY_PRINTED = frozenset({"parity"})
 """Attributes that are pretty-printed even if they have their default value.
 
@@ -474,14 +475,18 @@ def create_particle(  # ruff: ignore[too-many-positional-arguments]
         muon_lepton_number=(muon_lepton_number or template_particle.muon_lepton_number),
         tau_lepton_number=(tau_lepton_number or template_particle.tau_lepton_number),
         isospin=template_particle.isospin if isospin is None else isospin,
-        parity=template_particle.parity if parity is None else to_parity(parity),
-        c_parity=template_particle.c_parity
-        if c_parity is None
-        else to_parity(c_parity),
-        g_parity=template_particle.g_parity
-        if g_parity is None
-        else to_parity(g_parity),
+        parity=_override_parity(template_particle.parity, parity),
+        c_parity=_override_parity(template_particle.c_parity, c_parity),
+        g_parity=_override_parity(template_particle.g_parity, g_parity),
     )
+
+
+def _override_parity(
+    template_value: _P, value: int | Parity | UNKNOWN | None, /
+) -> _P | Parity | UNKNOWN:
+    if value is None:
+        return template_value
+    return to_parity(value)
 
 
 def create_antiparticle(
