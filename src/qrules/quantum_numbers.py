@@ -13,14 +13,28 @@ from functools import total_ordering
 from typing import TYPE_CHECKING, Any, Literal, NewType, Protocol, TypeVar
 
 from attrs import field, frozen
+from typing_extensions import Sentinel
 
+from qrules._attrs import optional_converter
 from qrules._implementers import implement_pretty_repr
 
 if TYPE_CHECKING:
     from collections.abc import Generator
 
 
-def _to_parity_int(value: int | Parity) -> Literal[-1, 1]:
+UNKNOWN = Sentinel("UNKNOWN")
+"""Value of a parity that exists but whose value is not known.
+
+This is different from `None`, which expresses that a parity (like :math:`C`-parity or
+:math:`G`-parity) is not defined for a particle at all.
+
+A :PEP:`661` sentinel, through its `typing_extensions <typing_extensions.sentinel>`
+backport, so that type checkers can narrow on it. Once Python 3.15 is the minimal
+supported version, the import can switch to the builtin `sentinel`.
+"""
+
+
+def _to_parity_int(value: int | Parity, /) -> Literal[-1, 1]:
     if isinstance(value, Parity):
         return value.value
     if not isinstance(value, int):
@@ -35,9 +49,12 @@ def _to_parity_int(value: int | Parity) -> Literal[-1, 1]:
 
 
 @total_ordering
-@frozen(eq=False, hash=True, order=False, repr=False)
+@frozen(eq=False, hash=True, init=False, order=False, repr=False)
 class Parity:  # ruff: ignore[eq-without-hash]
-    value: Literal[-1, 1] = field(converter=_to_parity_int)
+    value: Literal[-1, 1]
+
+    def __init__(self, value: int | Parity, /) -> None:
+        object.__setattr__(self, "value", _to_parity_int(value))
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, Parity):
@@ -59,8 +76,8 @@ class Parity:  # ruff: ignore[eq-without-hash]
         return f"{type(self).__name__}({_float_as_signed_str(self.value)})"
 
 
-def _float_as_signed_str(value: float, render_plus: bool = False) -> str:
-    if value > 0 or render_plus:
+def _float_as_signed_str(value: float, /) -> str:
+    if value > 0:
         return f"+{value}"
     return str(value)
 
@@ -174,22 +191,15 @@ NodeQuantumNumberTypes = QuantumNumberType[NodeQuantumNumber]
 """Type-Union for accessing the keys of the dicts in `.NodeSettings`"""
 
 
-def _to_optional_float(optional_float: float | None) -> float | None:
-    if optional_float is None:
-        return None
-    return float(optional_float)
+def _none_first(value: float | None, /) -> tuple[bool, float]:
+    """Sort key that orders `None` before any number.
 
-
-def _to_optional_fraction(optional_fraction: Fraction | None) -> Fraction | None:
-    if optional_fraction is None:
-        return None
-    return Fraction(optional_fraction)
-
-
-def _to_optional_int(optional_int: int | None) -> int | None:
-    if optional_int is None:
-        return None
-    return int(optional_int)
+    >>> sorted([1.0, None, -1.0], key=_none_first)
+    [None, -1.0, 1.0]
+    """
+    if value is None:
+        return False, 0.0
+    return True, value
 
 
 @implement_pretty_repr
@@ -213,12 +223,20 @@ class InteractionProperties:
     """
 
     l_magnitude: int | None = field(  # L cannot be half integer
-        default=None, converter=_to_optional_int
+        default=None, converter=optional_converter(int)
     )
-    l_projection: int | None = field(default=None, converter=_to_optional_int)
-    s_magnitude: Fraction | None = field(default=None, converter=_to_optional_fraction)
-    s_projection: Fraction | None = field(default=None, converter=_to_optional_fraction)
-    parity_prefactor: float | None = field(default=None, converter=_to_optional_float)
+    l_projection: int | None = field(default=None, converter=optional_converter(int))
+    s_magnitude: Fraction | None = field(
+        default=None, converter=optional_converter(Fraction)
+    )
+    s_projection: Fraction | None = field(
+        default=None, converter=optional_converter(Fraction)
+    )
+    parity_prefactor: float | None = field(
+        default=None,
+        converter=optional_converter(float),
+        order=_none_first,
+    )
 
 
 def arange(

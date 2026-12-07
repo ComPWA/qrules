@@ -27,7 +27,7 @@ from collections import defaultdict
 from copy import copy, deepcopy
 from functools import partial
 from multiprocessing import Pool
-from typing import TYPE_CHECKING, overload
+from typing import TYPE_CHECKING, get_args, overload
 
 from attrs import define, field, frozen
 from tqdm.auto import tqdm
@@ -41,6 +41,7 @@ from qrules.combinatorics import (
 )
 from qrules.particle import ParticleCollection, load_pdg
 from qrules.quantum_numbers import (
+    UNKNOWN,
     EdgeQuantumNumbers,
     InteractionProperties,
     NodeQuantumNumbers,
@@ -76,6 +77,7 @@ from qrules.transition import (
     SolvingMode,
     SpinFormalism,
     State,
+    UnknownParityHandling,
 )
 
 if TYPE_CHECKING:
@@ -175,14 +177,25 @@ def filter_intermediate_particles(
     particle_db: ParticleCollection,
     name_patterns: Iterable[str] | str | None = None,
     regex: bool = False,
+    unknown_parity: UnknownParityHandling = "exclude",
 ) -> AllowedIntermediateParticles:
     """Select allowed intermediate particles from a database by name pattern.
+
+    With ``unknown_parity="exclude"``, particles with an unknown parity are left out
+    (see `.UnknownParityHandling`). A warning is emitted if this removes particles that
+    match one of the ``name_patterns``.
 
     Raises:
         LookupError: If a name pattern does not match any particle in the database.
     """
+    options = get_args(UnknownParityHandling)
+    if unknown_parity not in options:
+        msg = f"unknown_parity has to be one of {options}, not {unknown_parity!r}"
+        raise ValueError(msg)
     if name_patterns is None:
         sorted_particles = sorted(particle_db)
+        if unknown_parity == "exclude":
+            sorted_particles = _without_unknown_parities(sorted_particles)
         return AllowedIntermediateParticles(
             particles=tuple(create_edge_properties(x) for x in sorted_particles),
             names=tuple(x.name for x in sorted_particles),
@@ -201,10 +214,29 @@ def filter_intermediate_particles(
             raise LookupError(msg)
         selected_particles.update(matches)
     sorted_particles = sorted(selected_particles)
+    if unknown_parity == "exclude":
+        excluded = [p.name for p in sorted_particles if _has_unknown_parity(p)]
+        if excluded:
+            msg = (
+                "Excluded intermediate particles with an unknown parity:"
+                f' {", ".join(excluded)}. Use unknown_parity="include" to allow'
+                " them."
+            )
+            warnings.warn(msg, category=UserWarning, stacklevel=2)
+            sorted_particles = _without_unknown_parities(sorted_particles)
     return AllowedIntermediateParticles(
         particles=tuple(create_edge_properties(x) for x in sorted_particles),
         names=tuple(x.name for x in sorted_particles),
     )
+
+
+def _without_unknown_parities(particles: Iterable[Particle], /) -> list[Particle]:
+    return [p for p in particles if not _has_unknown_parity(p)]
+
+
+def _has_unknown_parity(particle: Particle, /) -> bool:
+    parities = (particle.parity, particle.c_parity, particle.g_parity)
+    return any(p is UNKNOWN for p in parities)
 
 
 def _filter_by_name_pattern(
@@ -308,7 +340,12 @@ def create_graph_settings(  # ruff: ignore[complex-structure, too-many-locals]
                     EdgeQuantumNumbers.width,
                 }:
                     continue
-                intermediate_edge_domains[edge_qn].add(qn_value)
+                if qn_value is UNKNOWN:
+                    # Let the solver pick one parity value per edge, so that all nodes
+                    # of a transition agree on the same parity hypothesis
+                    intermediate_edge_domains[edge_qn].update({-1, +1})
+                else:
+                    intermediate_edge_domains[edge_qn].add(qn_value)
 
         return {k: list(v) for k, v in intermediate_edge_domains.items()}
 
@@ -676,6 +713,7 @@ def create_qn_problem_sets(  # ruff: ignore[too-many-positional-arguments]
     max_angular_momentum: int = 1,
     max_spin_magnitude: float = 2,
     final_state_groupings: list[list[list[str]]] | None = None,
+    unknown_parity: UnknownParityHandling = "exclude",
 ) -> QNProblemSetCollection:
     """Create a `.QNProblemSet` collection for a reaction, grouped by strength.
 
@@ -684,6 +722,9 @@ def create_qn_problem_sets(  # ruff: ignore[too-many-positional-arguments]
     kinematic permutations, and allowed interaction types. Solve the returned collection
     with `find_solutions`, optionally after inspecting or modifying its problem sets
     (see e.g. `.filter_quantum_number_problem_set`).
+
+    The ``unknown_parity`` setting (see `.UnknownParityHandling`) is ignored if
+    ``allowed_intermediate_particles`` is an `AllowedIntermediateParticles` instance.
     """
     _validate_formalism(formalism)
     if particle_db is None:
@@ -707,7 +748,7 @@ def create_qn_problem_sets(  # ruff: ignore[too-many-positional-arguments]
             )
         )
     intermediate_particles = _resolve_intermediate_particles(
-        allowed_intermediate_particles, particle_db
+        allowed_intermediate_particles, particle_db, unknown_parity
     )
     problem_sets = create_problem_sets(
         initial_state,
@@ -746,6 +787,7 @@ def find_solutions(  # ruff: ignore[too-many-positional-arguments]
     | None = None,
     solving_mode: SolvingMode = SolvingMode.FULL,
     number_of_threads: int | None = None,
+    unknown_parity: UnknownParityHandling = "exclude",
 ) -> ReactionInfo:
     """Solve a `.QNProblemSet` collection and summarize it as `.ReactionInfo`.
 
@@ -759,6 +801,9 @@ def find_solutions(  # ruff: ignore[too-many-positional-arguments]
     particle selection determines which particles the intermediate states are matched
     against. The ``particle_db`` is required, because a `.QNProblemSet` contains quantum
     numbers only: particles are re-matched by PID via `.find_particle`.
+
+    The ``unknown_parity`` setting (see `.UnknownParityHandling`) is only used if
+    ``allowed_intermediate_particles`` is given as name patterns or `None`.
 
     Raises:
         ValueError: If ``formalism`` or ``allowed_intermediate_particles`` is
@@ -789,7 +834,9 @@ def find_solutions(  # ruff: ignore[too-many-positional-arguments]
     _validate_formalism(formalism)
     qn_results = solve(
         qn_problem_sets,
-        _resolve_intermediate_particles(allowed_intermediate_particles, particle_db),
+        _resolve_intermediate_particles(
+            allowed_intermediate_particles, particle_db, unknown_parity
+        ),
         solving_mode,
         number_of_threads,
     )
@@ -828,10 +875,13 @@ def _strip_spin(state_definition: Sequence[StateDefinition]) -> list[str]:
 def _resolve_intermediate_particles(
     selection: AllowedIntermediateParticles | Iterable[str] | str | None,
     particle_db: ParticleCollection,
+    unknown_parity: UnknownParityHandling = "exclude",
 ) -> AllowedIntermediateParticles:
     if isinstance(selection, AllowedIntermediateParticles):
         return selection
-    return filter_intermediate_particles(particle_db, selection)
+    return filter_intermediate_particles(
+        particle_db, selection, unknown_parity=unknown_parity
+    )
 
 
 def _create_topologies(
