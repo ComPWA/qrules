@@ -232,12 +232,6 @@ def _all_parities_known(parities: Iterable[Parity | None]) -> bool:
     return all(p is not None and not p.is_unknown for p in parities)
 
 
-def _known_parity_value(parity: Parity | None) -> int | None:
-    if parity is None or parity.is_unknown:
-        return None
-    return int(parity)
-
-
 @frozen
 class HelicityParityEdgeInput:
     parity: EdgeParity = field(converter=to_parity)
@@ -345,6 +339,12 @@ def c_parity_conservation(
         return True
 
     return c_parity_in == c_parity_out
+
+
+def _known_parity_value(parity: Parity | None) -> int | None:
+    if parity is None or parity.is_unknown:
+        return None
+    return int(parity)
 
 
 @frozen

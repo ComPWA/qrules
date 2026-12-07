@@ -73,12 +73,6 @@ def build_particle_collection(
     return ParticleCollection(build_particle(p) for p in definition["particles"])
 
 
-def _build_parity(definition: dict) -> Parity:
-    if definition["value"] == _UNKNOWN_PARITY:
-        return Parity.UNKNOWN
-    return Parity(**definition)
-
-
 def build_particle(definition: dict) -> Particle:
     isospin_def = definition.get("isospin")
     if isospin_def is not None:
@@ -88,6 +82,12 @@ def build_particle(definition: dict) -> Particle:
         if parity_def is not None:
             definition[parity] = _build_parity(parity_def)
     return Particle(**definition)
+
+
+def _build_parity(definition: dict) -> Parity:
+    if definition["value"] == _UNKNOWN_PARITY:
+        return Parity.UNKNOWN
+    return Parity(**definition)
 
 
 def build_reaction_info(definition: dict) -> ReactionInfo:
