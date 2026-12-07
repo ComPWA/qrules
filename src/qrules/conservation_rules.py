@@ -317,7 +317,6 @@ def c_parity_conservation(
         part_qns: list[CParityEdgeInput], interaction_qns: CParityNodeInput
     ) -> int | None:
         c_parities_part = [_known_parity_value(x.c_parity) for x in part_qns]
-        # if all states have C parity defined and known, then just multiply them
         if all(c is not None for c in c_parities_part):
             return reduce(operator.mul, c_parities_part, 1)
 
@@ -409,7 +408,6 @@ def g_parity_conservation(  # ruff: ignore[complex-structure]
             return True
         return couple_state_g_parity == single_state_g_parity
 
-    # if all states have G parity defined and known, then just multiply them
     in_g_parities = [_known_parity_value(x.g_parity) for x in ingoing_edge_qns]
     out_g_parities = [_known_parity_value(x.g_parity) for x in outgoing_edge_qns]
     if all(g is not None for g in in_g_parities + out_g_parities):

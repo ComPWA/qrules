@@ -208,7 +208,7 @@ def _to_optional_int(optional_int: int | None, /) -> int | None:
     return int(optional_int)
 
 
-def _none_first(value: float | None) -> tuple[bool, float]:
+def _none_first(value: float | None, /) -> tuple[bool, float]:
     """Sort key that orders `None` before any number.
 
     >>> sorted([1.0, None, -1.0], key=_none_first)
