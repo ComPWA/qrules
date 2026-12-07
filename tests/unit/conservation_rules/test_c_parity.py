@@ -1,4 +1,3 @@
-from fractions import Fraction
 from itertools import product
 
 import pytest
@@ -8,7 +7,7 @@ from qrules.conservation_rules import (
     CParityNodeInput,
     c_parity_conservation,
 )
-from qrules.quantum_numbers import UNKNOWN, Parity
+from qrules.quantum_numbers import UNKNOWN
 
 
 def describe_c_parity_conservation():
@@ -17,12 +16,10 @@ def describe_c_parity_conservation():
         [
             (
                 (
-                    [CParityEdgeInput(spin_magnitude=0.0, pid=1, c_parity=Parity(-1))],
+                    [CParityEdgeInput(spin_magnitude=0.0, pid=1, c_parity=-1)],
                     [
-                        CParityEdgeInput(
-                            spin_magnitude=0.0, pid=1, c_parity=Parity(-1)
-                        ),
-                        CParityEdgeInput(spin_magnitude=0.0, pid=1, c_parity=Parity(1)),
+                        CParityEdgeInput(spin_magnitude=0.0, pid=1, c_parity=-1),
+                        CParityEdgeInput(spin_magnitude=0.0, pid=1, c_parity=+1),
                     ],
                     None,
                 ),
@@ -30,12 +27,10 @@ def describe_c_parity_conservation():
             ),
             (
                 (
-                    [CParityEdgeInput(spin_magnitude=0.0, pid=1, c_parity=Parity(1))],
+                    [CParityEdgeInput(spin_magnitude=0.0, pid=1, c_parity=+1)],
                     [
-                        CParityEdgeInput(
-                            spin_magnitude=0.0, pid=1, c_parity=Parity(-1)
-                        ),
-                        CParityEdgeInput(spin_magnitude=0.0, pid=1, c_parity=Parity(1)),
+                        CParityEdgeInput(spin_magnitude=0.0, pid=1, c_parity=-1),
+                        CParityEdgeInput(spin_magnitude=0.0, pid=1, c_parity=+1),
                     ],
                     None,
                 ),
@@ -51,22 +46,16 @@ def describe_c_parity_conservation():
         [
             (
                 (
-                    [
-                        CParityEdgeInput(
-                            spin_magnitude=0, pid=123, c_parity=Parity(c_parity)
-                        )
-                    ],
+                    [CParityEdgeInput(spin_magnitude=0, pid=123, c_parity=c_parity)],
                     [
                         CParityEdgeInput(spin_magnitude=0, pid=100),
                         CParityEdgeInput(spin_magnitude=0, pid=-100),
                     ],
-                    CParityNodeInput(
-                        l_magnitude=Fraction(l_magnitude), s_magnitude=Fraction(0)
-                    ),
+                    CParityNodeInput(l_magnitude=l_magnitude, s_magnitude=0),
                 ),
                 (-1) ** l_magnitude == c_parity,
             )
-            for c_parity, l_magnitude in product([-1, 1], range(5))
+            for c_parity, l_magnitude in product([-1, +1], range(5))
         ],
     )
     def it_c_parity_multiparticle_boson(rule_input, expected):
@@ -77,24 +66,20 @@ def describe_c_parity_conservation():
         [
             (
                 (
-                    [
-                        CParityEdgeInput(
-                            spin_magnitude=0, pid=123, c_parity=Parity(c_parity)
-                        )
-                    ],
+                    [CParityEdgeInput(spin_magnitude=0, pid=123, c_parity=c_parity)],
                     [
                         CParityEdgeInput(spin_magnitude=0.5, pid=100),
                         CParityEdgeInput(spin_magnitude=0.5, pid=-100),
                     ],
                     CParityNodeInput(
-                        l_magnitude=Fraction(l_magnitude),
-                        s_magnitude=Fraction(s_magnitude),
+                        l_magnitude=l_magnitude,
+                        s_magnitude=s_magnitude,
                     ),
                 ),
                 (s_magnitude + l_magnitude) % 2 == abs(c_parity - 1) / 2,
             )
             for c_parity, s_magnitude, l_magnitude in product(
-                [-1, 1], range(5), range(5)
+                [-1, +1], range(5), range(5)
             )
         ],
     )

@@ -21,13 +21,13 @@ def describe_parity_conservation():
                 ],
                 [
                     Parity(parity_out1),
-                    Parity(1),
+                    Parity(+1),
                 ],
                 NodeQuantumNumbers.l_magnitude(Fraction(l_magnitude)),
                 parity_in == parity_out1 * (-1) ** (l_magnitude),
             )
             for parity_in, parity_out1, l_magnitude in product(
-                [-1, 1], [-1, 1], range(5)
+                [-1, +1], [-1, +1], range(5)
             )
         ],
     )
@@ -40,19 +40,19 @@ def describe_parity_conservation():
             (
                 [
                     HelicityParityEdgeInput(
-                        parity=Parity(in_parity),
+                        parity=in_parity,
                         spin_magnitude=in_spin_mag,
                         spin_projection=0,
                     )
                 ],
                 [
                     HelicityParityEdgeInput(
-                        parity=Parity(out_parity1),
+                        parity=out_parity1,
                         spin_magnitude=1,
                         spin_projection=-1,
                     ),
                     HelicityParityEdgeInput(
-                        parity=Parity(out_parity2),
+                        parity=out_parity2,
                         spin_magnitude=1,
                         spin_projection=-1,
                     ),
@@ -61,7 +61,7 @@ def describe_parity_conservation():
                 in_parity * out_parity1 * out_parity2 * (-1) ** (in_spin_mag % 2) == 1,
             )
             for in_spin_mag, in_parity, out_parity1, out_parity2 in product(
-                range(4), [-1, 1], [-1, 1], [-1, 1]
+                range(4), [-1, +1], [-1, +1], [-1, +1]
             )
         ],
     )
@@ -77,19 +77,19 @@ def describe_parity_conservation():
             (
                 [
                     HelicityParityEdgeInput(
-                        parity=Parity(in_parity),
+                        parity=in_parity,
                         spin_magnitude=in_spin_mag,
                         spin_projection=0,
                     )
                 ],
                 [
                     HelicityParityEdgeInput(
-                        parity=Parity(1),
+                        parity=+1,
                         spin_magnitude=1,
                         spin_projection=0,
                     ),
                     HelicityParityEdgeInput(
-                        parity=Parity(1),
+                        parity=+1,
                         spin_magnitude=1,
                         spin_projection=0,
                     ),
@@ -98,7 +98,7 @@ def describe_parity_conservation():
                 in_parity * (-1) ** (in_spin_mag % 2) == 1 and parity_prefactor == 1,
             )
             for in_spin_mag, in_parity, parity_prefactor in product(
-                range(4), [-1, 1], [-1, 1]
+                range(4), [-1, +1], [-1, +1]
             )
         ],
     )

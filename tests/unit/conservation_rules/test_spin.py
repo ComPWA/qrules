@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from fractions import Fraction
-
 import pytest
 
 from qrules.conservation_rules import (
@@ -99,8 +97,8 @@ def test_spin_all_defined(rule_input: SpinRuleInputType, expected: bool) -> None
                 [1],
                 [spin2_mag, 1],
                 SpinMagnitudeNodeInput(
-                    l_magnitude=Fraction(ang_mom_mag),
-                    s_magnitude=Fraction(coupled_spin_mag),
+                    l_magnitude=ang_mom_mag,
+                    s_magnitude=coupled_spin_mag,
                 ),
             ),
             True,
@@ -115,8 +113,8 @@ def test_spin_all_defined(rule_input: SpinRuleInputType, expected: bool) -> None
                 [1],
                 [spin2_mag, 1],
                 SpinMagnitudeNodeInput(
-                    l_magnitude=Fraction(ang_mom_mag),
-                    s_magnitude=Fraction(coupled_spin_mag),
+                    l_magnitude=ang_mom_mag,
+                    s_magnitude=coupled_spin_mag,
                 ),
             ),
             False,

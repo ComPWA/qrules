@@ -1,4 +1,3 @@
-from fractions import Fraction
 from itertools import product
 
 import pytest
@@ -8,7 +7,7 @@ from qrules.conservation_rules import (
     GParityNodeInput,
     g_parity_conservation,
 )
-from qrules.quantum_numbers import UNKNOWN, Parity
+from qrules.quantum_numbers import UNKNOWN
 
 
 def describe_g_parity_conservation():
@@ -22,7 +21,7 @@ def describe_g_parity_conservation():
                             isospin_magnitude=0,
                             spin_magnitude=0,
                             pid=123,
-                            g_parity=Parity(g_parity_in[0]),
+                            g_parity=g_parity_in[0],
                         )
                     ],
                     [
@@ -30,13 +29,13 @@ def describe_g_parity_conservation():
                             isospin_magnitude=0,
                             spin_magnitude=0,
                             pid=0,
-                            g_parity=Parity(g_parity_out[0][0]),
+                            g_parity=g_parity_out[0][0],
                         ),
                         GParityEdgeInput(
                             isospin_magnitude=0,
                             spin_magnitude=0,
                             pid=0,
-                            g_parity=Parity(g_parity_out[0][1]),
+                            g_parity=g_parity_out[0][1],
                         ),
                     ],
                     GParityNodeInput(l_magnitude=0, s_magnitude=0),
@@ -45,14 +44,14 @@ def describe_g_parity_conservation():
             )
             for g_parity_in, g_parity_out in product(
                 [
-                    (1, True),
+                    (+1, True),
                     (-1, False),
                 ],
                 [
-                    ((1, 1), True),
+                    ((+1, +1), True),
                     ((-1, -1), True),
-                    ((-1, 1), False),
-                    ((1, -1), False),
+                    ((-1, +1), False),
+                    ((+1, -1), False),
                 ],
             )
         ],
@@ -70,7 +69,7 @@ def describe_g_parity_conservation():
                             isospin_magnitude=isospin,
                             spin_magnitude=0,
                             pid=123,
-                            g_parity=Parity(g_parity),
+                            g_parity=g_parity,
                         )
                     ],
                     [
@@ -85,13 +84,11 @@ def describe_g_parity_conservation():
                             pid=-100,
                         ),
                     ],
-                    GParityNodeInput(
-                        l_magnitude=Fraction(l_magnitude), s_magnitude=Fraction(0)
-                    ),
+                    GParityNodeInput(l_magnitude=l_magnitude, s_magnitude=0),
                 ),
                 (-1) ** (l_magnitude + isospin) == g_parity,
             )
-            for g_parity, isospin, l_magnitude in product([-1, 1], [0, 1], range(5))
+            for g_parity, isospin, l_magnitude in product([-1, +1], [0, 1], range(5))
         ],
     )
     def it_g_parity_multiparticle_boson(rule_input, expected):
@@ -99,7 +96,7 @@ def describe_g_parity_conservation():
 
     @pytest.mark.parametrize(
         ("g_parity", "isospin", "l_magnitude"),
-        list(product([-1, 1], [0, 1], range(5))),
+        list(product([-1, +1], [0, 1], range(5))),
     )
     def it_g_parity_multiparticle_boson_fusion(
         g_parity: int, isospin: int, l_magnitude: int
