@@ -81,7 +81,7 @@ def _is_node_quantum_number(qn_type: object, /) -> TypeIs[TypeForm[NodeQuantumNu
 class _CompositeArgumentCheck:
     def __init__(
         self,
-        class_field_types: list[EdgeQuantumNumber] | list[NodeQuantumNumber],
+        class_field_types: Sequence[TypeForm[object]],
     ) -> None:
         self.__class_field_types = class_field_types
 
@@ -159,11 +159,7 @@ class _CompositeArgumentCreator:
     def __init__(self, class_type: type[AttrsInstance]) -> None:
         self.__class_type = class_type
         self.__extractors = {
-            class_field.name: (
-                _ValueExtractor[EdgeQuantumNumber](class_field.type)
-                if _is_edge_quantum_number(class_field.type)
-                else _ValueExtractor[NodeQuantumNumber](class_field.type)
-            )
+            class_field.name: _ValueExtractor(class_field.type)
             for class_field in attrs.fields(class_type)
         }
 
