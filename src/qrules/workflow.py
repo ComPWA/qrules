@@ -27,7 +27,7 @@ from collections import defaultdict
 from copy import copy, deepcopy
 from functools import partial
 from multiprocessing import Pool
-from typing import TYPE_CHECKING, overload
+from typing import TYPE_CHECKING, get_args, overload
 
 from attrs import define, field, frozen
 from tqdm.auto import tqdm
@@ -188,18 +188,14 @@ def filter_intermediate_particles(
     Raises:
         LookupError: If a name pattern does not match any particle in the database.
     """
-    if unknown_parity not in UnknownParityHandling.__args__:
-        msg = (
-            f'unknown_parity has to be one of {UnknownParityHandling.__args__}, not "'
-            f'{unknown_parity}"'
-        )
+    options = get_args(UnknownParityHandling)
+    if unknown_parity not in options:
+        msg = f"unknown_parity has to be one of {options}, not {unknown_parity!r}"
         raise ValueError(msg)
     if name_patterns is None:
         sorted_particles = sorted(particle_db)
         if unknown_parity == "exclude":
-            sorted_particles = [
-                p for p in sorted_particles if not _has_unknown_parity(p)
-            ]
+            sorted_particles = _without_unknown_parities(sorted_particles)
         return AllowedIntermediateParticles(
             particles=tuple(create_edge_properties(x) for x in sorted_particles),
             names=tuple(x.name for x in sorted_particles),
@@ -227,13 +223,15 @@ def filter_intermediate_particles(
                 " them."
             )
             warnings.warn(msg, category=UserWarning, stacklevel=2)
-            sorted_particles = [
-                p for p in sorted_particles if not _has_unknown_parity(p)
-            ]
+            sorted_particles = _without_unknown_parities(sorted_particles)
     return AllowedIntermediateParticles(
         particles=tuple(create_edge_properties(x) for x in sorted_particles),
         names=tuple(x.name for x in sorted_particles),
     )
+
+
+def _without_unknown_parities(particles: Iterable[Particle], /) -> list[Particle]:
+    return [p for p in particles if not _has_unknown_parity(p)]
 
 
 def _has_unknown_parity(particle: Particle, /) -> bool:
