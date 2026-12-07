@@ -35,9 +35,12 @@ def _to_parity_int(value: int | Parity) -> Literal[-1, 1]:
 
 
 @total_ordering
-@frozen(eq=False, hash=True, order=False, repr=False)
+@frozen(eq=False, hash=True, init=False, order=False, repr=False)
 class Parity:  # ruff: ignore[eq-without-hash]
-    value: Literal[-1, 1] = field(converter=_to_parity_int)
+    value: Literal[-1, 1]
+
+    def __init__(self, value: int | Parity, /) -> None:
+        object.__setattr__(self, "value", _to_parity_int(value))
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, Parity):
