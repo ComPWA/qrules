@@ -479,6 +479,7 @@ StateTransition = FrozenTransition[State, InteractionProperties]
 
 def _sort_tuple(
     iterable: Iterable[StateTransition],
+    /,
 ) -> tuple[StateTransition, ...]:
     return tuple(sorted(iterable))
 

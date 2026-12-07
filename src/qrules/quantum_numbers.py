@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
 
-def _to_parity_int(value: int | Parity) -> Literal[-1, 1]:
+def _to_parity_int(value: int | Parity, /) -> Literal[-1, 1]:
     if isinstance(value, Parity):
         return value.value
     if not isinstance(value, int):
@@ -62,7 +62,7 @@ class Parity:  # ruff: ignore[eq-without-hash]
         return f"{type(self).__name__}({_float_as_signed_str(self.value)})"
 
 
-def _float_as_signed_str(value: float) -> str:
+def _float_as_signed_str(value: float, /) -> str:
     if value > 0:
         return f"+{value}"
     return str(value)
@@ -177,19 +177,19 @@ NodeQuantumNumberTypes = QuantumNumberType[NodeQuantumNumber]
 """Type-Union for accessing the keys of the dicts in `.NodeSettings`"""
 
 
-def _to_optional_float(optional_float: float | None) -> float | None:
+def _to_optional_float(optional_float: float | None, /) -> float | None:
     if optional_float is None:
         return None
     return float(optional_float)
 
 
-def _to_optional_fraction(optional_fraction: Fraction | None) -> Fraction | None:
+def _to_optional_fraction(optional_fraction: Fraction | None, /) -> Fraction | None:
     if optional_fraction is None:
         return None
     return Fraction(optional_fraction)
 
 
-def _to_optional_int(optional_int: int | None) -> int | None:
+def _to_optional_int(optional_int: int | None, /) -> int | None:
     if optional_int is None:
         return None
     return int(optional_int)

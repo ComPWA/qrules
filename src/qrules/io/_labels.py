@@ -628,7 +628,7 @@ def strip_projections(
     )
 
 
-def __to_particle(state: Any) -> Particle:
+def __to_particle(state: Any, /) -> Particle:
     if isinstance(state, State):
         return state.particle
     if isinstance(state, tuple) and len(state) == 2:
