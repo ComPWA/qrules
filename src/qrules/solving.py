@@ -36,7 +36,7 @@ from qrules.argument_handling import (
     get_required_qns,
 )
 from qrules.quantum_numbers import (
-    _UNKNOWN,
+    UNKNOWN,
     EdgeQuantumNumber,
     EdgeQuantumNumbers,
     EdgeQuantumNumberTypes,
@@ -339,7 +339,7 @@ def __is_sub_mapping(
         if qn_type not in reference_state:
             return False
         reference_value = reference_state[qn_type]
-        if reference_value is _UNKNOWN and qn_value is not None:
+        if reference_value is UNKNOWN and qn_value is not None:
             # A particle with an unknown parity can have any (defined) parity value
             continue
         if qn_value != reference_value:

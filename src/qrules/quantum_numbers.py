@@ -8,12 +8,12 @@ serve as data containers but only as type hints. `.EdgeQuantumNumbers` and
 
 from __future__ import annotations
 
-from enum import Enum, auto
 from fractions import Fraction
 from functools import total_ordering
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, NewType, Protocol, TypeVar
 
 from attrs import field, frozen
+from typing_extensions import Sentinel
 
 from qrules._implementers import implement_pretty_repr
 
@@ -21,33 +21,20 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
 
-class _Unknown(Enum):
-    """Sentinel type for a `Parity` that exists but whose value is not known.
+UNKNOWN = Sentinel("UNKNOWN")
+"""Value of a `Parity` that exists but whose value is not known.
 
-    An `~enum.Enum` with a single member is the typed sentinel pattern recommended by
-    :PEP:`484#support-for-singleton-types-in-unions`. Unlike a bare `object`, its
-    identity survives `copy.deepcopy` and `pickle`, it has a readable `repr`, and type
-    checkers can narrow on it. The forward-compatible alternative is
-    ``typing_extensions.Sentinel``, the backport of :PEP:`661`, once type checkers can
-    narrow on it.
-    """
-
-    UNKNOWN = auto()
-
-    def __repr__(self) -> str:
-        return "UNKNOWN"
+A :PEP:`661` sentinel, through its ``typing_extensions`` backport, so that type checkers
+can narrow on it. Once Python 3.15 is the minimal supported version, the import can
+switch to the builtin ``sentinel()``.
+"""
 
 
-_UNKNOWN = _Unknown.UNKNOWN
-
-
-def _to_parity_value(
-    value: int | Parity | _Unknown,
-) -> Literal[-1, 1, _Unknown.UNKNOWN]:
+def _to_parity_value(value: int | Parity | UNKNOWN) -> Literal[-1, 1] | UNKNOWN:
     if isinstance(value, Parity):
         return value.value
-    if value is _UNKNOWN:
-        return _UNKNOWN
+    if value is UNKNOWN:
+        return UNKNOWN
     if not isinstance(value, int):
         msg = f"Parity must be an integer, not {type(value)}"
         raise TypeError(msg)
@@ -78,13 +65,13 @@ class Parity:  # ruff: ignore[eq-without-hash]
     Parity.UNKNOWN
     """
 
-    value: Literal[-1, 1, _Unknown.UNKNOWN] = field(converter=_to_parity_value)
+    value: Literal[-1, 1] | UNKNOWN = field(converter=_to_parity_value)
     UNKNOWN: ClassVar[Parity]
     """A parity that exists, but whose value is unknown."""
 
     @property
     def is_unknown(self) -> bool:
-        return self.value is _UNKNOWN
+        return self.value is UNKNOWN
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, Parity):
@@ -100,29 +87,29 @@ class Parity:  # ruff: ignore[eq-without-hash]
         return int(self) > int(other)
 
     def __sort_key(self) -> int:
-        if self.value is _UNKNOWN:
+        if self.value is UNKNOWN:
             return -2
         return self.value
 
     def __int__(self) -> Literal[-1, 1]:
-        if self.value is _UNKNOWN:
+        if self.value is UNKNOWN:
             msg = "Cannot convert an unknown parity to int"
             raise ValueError(msg)
         return self.value
 
     def __neg__(self) -> Parity:
-        if self.value is _UNKNOWN:
+        if self.value is UNKNOWN:
             return self
         return Parity(-self.value)
 
     def __repr__(self) -> str:
         class_name = type(self).__name__
-        if self.value is _UNKNOWN:
+        if self.value is UNKNOWN:
             return f"{class_name}.UNKNOWN"
         return f"{class_name}({_float_as_signed_str(self.value)})"
 
 
-Parity.UNKNOWN = Parity(_UNKNOWN)
+Parity.UNKNOWN = Parity(UNKNOWN)
 
 
 def _float_as_signed_str(value: float) -> str:

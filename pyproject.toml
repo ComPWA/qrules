@@ -43,6 +43,7 @@ dependencies = [
     "particle",
     "python-constraint2",
     "tqdm>=4.24.0",  # autonotebook
+    "typing-extensions>=4.14",  # Sentinel
 ]
 dynamic = ["version"]
 
