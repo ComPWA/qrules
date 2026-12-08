@@ -46,8 +46,9 @@ type checks on `.parity_conservation_helicity`.
     :doc:`/usage/conservation`
 """
 
+import math
 import operator
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from copy import deepcopy
 from fractions import Fraction
 from functools import reduce
@@ -58,9 +59,9 @@ from typing import TYPE_CHECKING, Any, Protocol, TypedDict, TypeVar
 from attrs import define, field, frozen
 
 from qrules._attrs import optional_converter, to_fraction, to_parity
+from qrules.quantum_numbers import UNKNOWN, Parity, QuantumNumberType, arange
 from qrules.quantum_numbers import EdgeQuantumNumbers as EdgeQN
 from qrules.quantum_numbers import NodeQuantumNumbers as NodeQN
-from qrules.quantum_numbers import Parity, QuantumNumberType, arange
 
 _RuleClass = TypeVar("_RuleClass", bound=type[object])
 
@@ -238,20 +239,25 @@ def parity_conservation(
 
     The :math:`(-1)^L` factor originates from the two-body side of the interaction node,
     so the same equation applies to both decay (:math:`1 \to 2\,3`) and production
-    (:math:`1\,2 \to 3`) nodes.
+    (:math:`1\,2 \to 3`) nodes. The rule cannot be checked if any of the parities is
+    unknown and then passes.
     """
-    if any(p is None for p in [*ingoing_edge_qns, *outgoing_edge_qns]):
-        return False
+    if not _all_parities_known([*ingoing_edge_qns, *outgoing_edge_qns]):
+        return True
     if (len(ingoing_edge_qns), len(outgoing_edge_qns)) in {(1, 2), (2, 1)}:
-        parity_in = reduce(lambda x, y: x * y.value, ingoing_edge_qns, 1)
-        parity_out = reduce(lambda x, y: x * y.value, outgoing_edge_qns, 1)
+        parity_in = reduce(lambda x, y: x * int(y), ingoing_edge_qns, 1)
+        parity_out = reduce(lambda x, y: x * int(y), outgoing_edge_qns, 1)
         return parity_in == (parity_out * (-1) ** l_magnitude)
     return True
 
 
+def _all_parities_known(parities: Iterable[Parity | UNKNOWN | None], /) -> bool:
+    return all(isinstance(p, Parity) for p in parities)
+
+
 @frozen
 class HelicityParityEdgeInput:
-    parity: EdgeParity = field(converter=to_parity)
+    parity: EdgeParity | UNKNOWN = field(converter=to_parity)
     spin_magnitude: EdgeSpinMagnitude = field(converter=to_fraction)
     spin_projection: EdgeSpinProjection = field(converter=to_fraction)
 
@@ -280,7 +286,8 @@ def parity_conservation_helicity(
         independent on the parity prefactor.
 
     For a production node :math:`1\,2 \to 3`, the same check applies with the roles of
-    the single state and the two-body pair mirrored.
+    the single state and the two-body pair mirrored. The rule cannot be checked if any
+    of the parities is unknown and then passes.
     """
     arity = (len(ingoing_edge_qns), len(outgoing_edge_qns))
     if arity == (1, 2):
@@ -291,12 +298,12 @@ def parity_conservation_helicity(
         two_body_states = ingoing_edge_qns
     else:
         return True
+    parities = [x.parity for x in ingoing_edge_qns + outgoing_edge_qns]
+    known_parities = [int(p) for p in parities if isinstance(p, Parity)]
+    if len(known_parities) != len(parities):
+        return True
     two_body_spins = [x.spin_magnitude for x in two_body_states]
-    parity_product = reduce(
-        lambda x, y: x * y.parity.value if y.parity else x,
-        ingoing_edge_qns + outgoing_edge_qns,
-        1,
-    )
+    parity_product = math.prod(known_parities)
 
     prefactor = parity_product * (-1.0) ** (
         sum(two_body_spins) - single_state.spin_magnitude
@@ -312,7 +319,7 @@ def parity_conservation_helicity(
 class CParityEdgeInput:
     spin_magnitude: EdgeSpinMagnitude = field(converter=to_fraction)
     pid: EdgePid | None = field(converter=optional_converter(int), default=None)
-    c_parity: EdgeCParity | None = field(
+    c_parity: EdgeCParity | UNKNOWN | None = field(
         converter=optional_converter(to_parity), default=None
     )
 
@@ -337,15 +344,16 @@ def c_parity_conservation(
 ) -> bool:
     """Check for :math:`C`-parity conservation.
 
-    Implements :math:`C_{in} = C_{out}`.
+    Implements :math:`C_{in} = C_{out}`. An unknown :math:`C`-parity is treated like an
+    undefined one: the rule passes if the :math:`C`-parity of a side cannot be
+    determined.
     """
 
     def _get_c_parity_multiparticle(
         part_qns: list[CParityEdgeInput], interaction_qns: CParityNodeInput
     ) -> int | None:
-        c_parities_part = [x.c_parity.value for x in part_qns if x.c_parity]
-        # if all states have C parity defined, then just multiply them
-        if len(c_parities_part) == len(part_qns):
+        c_parities_part = [_known_parity_value(x.c_parity) for x in part_qns]
+        if all(c is not None for c in c_parities_part):
             return reduce(operator.mul, c_parities_part, 1)
 
         # two particle case
@@ -373,12 +381,18 @@ def c_parity_conservation(
     return c_parity_in == c_parity_out
 
 
+def _known_parity_value(parity: Parity | UNKNOWN | None, /) -> int | None:
+    if isinstance(parity, Parity):
+        return int(parity)
+    return None
+
+
 @frozen
 class GParityEdgeInput:
     isospin_magnitude: EdgeIsospinMagnitude = field(converter=to_fraction)
     spin_magnitude: EdgeSpinMagnitude = field(converter=to_fraction)
     pid: EdgePid | None = field(converter=optional_converter(int), default=None)
-    g_parity: EdgeGParity | None = field(
+    g_parity: EdgeGParity | UNKNOWN | None = field(
         converter=optional_converter(to_parity), default=None
     )
 
@@ -400,10 +414,10 @@ class GParityNodeInput:
 class GParityValidityInput:
     isospin_magnitude: EdgeIsospinMagnitude = field(converter=to_fraction)
     charge: EdgeQN.charge = field(converter=EdgeQN.charge)
-    c_parity: EdgeCParity | None = field(
+    c_parity: EdgeCParity | UNKNOWN | None = field(
         converter=optional_converter(to_parity), default=None
     )
-    g_parity: EdgeGParity | None = field(
+    g_parity: EdgeGParity | UNKNOWN | None = field(
         converter=optional_converter(to_parity), default=None
     )
 
@@ -416,7 +430,7 @@ def g_parity_validity(state: GParityValidityInput) -> bool:
     member of the isospin multiplet. A neutral state that carries a :math:`G`-parity is
     such a neutral member, so its :math:`C`-parity must be defined and satisfy this
     relation. For charged states, the relation cannot be checked, since their
-    :math:`C`-parity is undefined.
+    :math:`C`-parity is undefined. Neither can it if one of the parities is unknown.
 
     >>> from fractions import Fraction
     >>> from qrules.quantum_numbers import Parity
@@ -442,8 +456,16 @@ def g_parity_validity(state: GParityValidityInput) -> bool:
     ... )
     >>> g_parity_validity(charged_rho_meson)
     True
+    >>> unknown_c_parity = GParityValidityInput(
+    ...     isospin_magnitude=Fraction(1),
+    ...     charge=0,
+    ...     c_parity=UNKNOWN,
+    ...     g_parity=Parity(-1),
+    ... )
+    >>> g_parity_validity(unknown_c_parity)
+    True
     """
-    if state.g_parity is None:
+    if state.g_parity is None or state.g_parity is UNKNOWN:
         return True
     if state.isospin_magnitude.denominator != 1:
         return False
@@ -451,6 +473,8 @@ def g_parity_validity(state: GParityValidityInput) -> bool:
         return True
     if state.c_parity is None:
         return False
+    if state.c_parity is UNKNOWN:
+        return True
     return state.g_parity.value == state.c_parity.value * (-1) ** int(
         state.isospin_magnitude
     )
@@ -463,7 +487,9 @@ def g_parity_conservation(  # ruff: ignore[complex-structure]
 ) -> bool:
     """Check for :math:`G`-parity conservation.
 
-    Implements for :math:`G_{in} = G_{out}`.
+    Implements for :math:`G_{in} = G_{out}`. An unknown :math:`G`-parity is treated like
+    an undefined one: the rule passes if the :math:`G`-parity of a side cannot be
+    determined.
     """
 
     def check_multistate_g_parity(
@@ -493,28 +519,17 @@ def g_parity_conservation(  # ruff: ignore[complex-structure]
             single_state.isospin_magnitude,
             (couple_state[0], couple_state[1]),
         )
-        single_state_g_parity = (
-            ingoing_edge_qns[0].g_parity.value if ingoing_edge_qns[0].g_parity else None
-        )
+        single_state_g_parity = _known_parity_value(single_state.g_parity)
 
         if not couple_state_g_parity or not single_state_g_parity:
             return True
         return couple_state_g_parity == single_state_g_parity
 
-    no_g_parity_in_part = [True for x in ingoing_edge_qns if x.g_parity is None]
-    no_g_parity_out_part = [True for x in outgoing_edge_qns if x.g_parity is None]
-    # if all states have G parity defined, then just multiply them
-    if not any(no_g_parity_in_part + no_g_parity_out_part):
-        in_g_parity = reduce(
-            lambda x, y: x * y.g_parity.value if y.g_parity else x,
-            ingoing_edge_qns,
-            1,
-        )
-        out_g_parity = reduce(
-            lambda x, y: x * y.g_parity.value if y.g_parity else x,
-            outgoing_edge_qns,
-            1,
-        )
+    in_g_parities = [_known_parity_value(x.g_parity) for x in ingoing_edge_qns]
+    out_g_parities = [_known_parity_value(x.g_parity) for x in outgoing_edge_qns]
+    if all(g is not None for g in in_g_parities + out_g_parities):
+        in_g_parity = reduce(operator.mul, in_g_parities, 1)
+        out_g_parity = reduce(operator.mul, out_g_parities, 1)
         return in_g_parity == out_g_parity
 
     # two particle case
@@ -1041,9 +1056,9 @@ class SpinParityCoupling(EdgeQNConservationRule):
 @frozen
 class CParityCouplingEdgeInput:
     spin_magnitude: EdgeSpinMagnitude = field(converter=to_fraction)
-    parity: EdgeParity = field(converter=to_parity)
+    parity: EdgeParity | UNKNOWN = field(converter=to_parity)
     pid: EdgePid | None = field(converter=optional_converter(int), default=None)
-    c_parity: EdgeCParity | None = field(
+    c_parity: EdgeCParity | UNKNOWN | None = field(
         converter=optional_converter(to_parity), default=None
     )
 
@@ -1052,9 +1067,9 @@ class CParityCouplingEdgeInput:
 class GParityCouplingEdgeInput:
     isospin_magnitude: EdgeIsospinMagnitude = field(converter=to_fraction)
     spin_magnitude: EdgeSpinMagnitude = field(converter=to_fraction)
-    parity: EdgeParity = field(converter=to_parity)
+    parity: EdgeParity | UNKNOWN = field(converter=to_parity)
     pid: EdgePid | None = field(converter=optional_converter(int), default=None)
-    g_parity: EdgeGParity | None = field(
+    g_parity: EdgeGParity | UNKNOWN | None = field(
         converter=optional_converter(to_parity), default=None
     )
 
@@ -1064,14 +1079,24 @@ def _iter_parity_conserving_couplings(
     pair: list[CParityCouplingEdgeInput] | list[GParityCouplingEdgeInput],
     max_angular_momentum: int,
 ) -> Iterator[tuple[int, Fraction]]:
-    """Iterate over the :math:`(L, S)` couplings that also conserve parity."""
-    pair_parity = pair[0].parity.value * pair[1].parity.value
+    """Iterate over the :math:`(L, S)` couplings that also conserve parity.
+
+    If one of the parities is unknown, parity conservation cannot be checked, so all
+    couplings are yielded.
+    """
+    single_parity = _known_parity_value(single.parity)
+    pair_parities = [_known_parity_value(x.parity) for x in pair]
+    known_pair_parities = [p for p in pair_parities if p is not None]
     for ang_mom, coupled_spin in _iter_ls_couplings(
         single.spin_magnitude,
         [x.spin_magnitude for x in pair],
         max_angular_momentum,
     ):
-        if single.parity.value == pair_parity * (-1) ** ang_mom:
+        if (
+            single_parity is None
+            or len(known_pair_parities) != len(pair_parities)
+            or single_parity == math.prod(known_pair_parities) * (-1) ** ang_mom
+        ):
             yield ang_mom, coupled_spin
 
 
@@ -1136,12 +1161,15 @@ class CParityCoupling(EdgeQNConservationRule):
         if c_parity_in is not None and c_parity_out is not None:
             return c_parity_in == c_parity_out
         single, pair = _split_isobar_node(ingoing_edge_qns, outgoing_edge_qns)
-        if single is None or pair is None or single.c_parity is None:
+        if single is None or pair is None:
+            return True
+        single_c_parity = _known_parity_value(single.c_parity)
+        if single_c_parity is None:
             return True
         if not _is_particle_antiparticle_pair(pair[0].pid, pair[1].pid):
             return True
         return any(
-            _get_pair_c_parity(pair, ang_mom, coupled_spin) == single.c_parity.value
+            _get_pair_c_parity(pair, ang_mom, coupled_spin) == single_c_parity
             for ang_mom, coupled_spin in _iter_parity_conserving_couplings(
                 single, pair, self.__max_angular_momentum
             )
@@ -1149,9 +1177,12 @@ class CParityCoupling(EdgeQNConservationRule):
 
 
 def _multiply_c_parities(states: list[CParityCouplingEdgeInput]) -> int | None:
-    if any(x.c_parity is None for x in states):
+    """Product of the :math:`C`-parities, or `None` if one is undefined or unknown."""
+    parities = [_known_parity_value(x.c_parity) for x in states]
+    known_parities = [p for p in parities if p is not None]
+    if len(known_parities) != len(parities):
         return None
-    return reduce(operator.mul, (x.c_parity.value for x in states if x.c_parity), 1)
+    return math.prod(known_parities)
 
 
 class GParityCoupling(EdgeQNConservationRule):
@@ -1199,7 +1230,10 @@ class GParityCoupling(EdgeQNConservationRule):
         if g_parity_in is not None and g_parity_out is not None:
             return g_parity_in == g_parity_out
         single, pair = _split_isobar_node(ingoing_edge_qns, outgoing_edge_qns)
-        if single is None or pair is None or single.g_parity is None:
+        if single is None or pair is None:
+            return True
+        single_g_parity = _known_parity_value(single.g_parity)
+        if single_g_parity is None:
             return True
         if not _is_particle_antiparticle_pair(pair[0].pid, pair[1].pid):
             return True
@@ -1207,8 +1241,7 @@ class GParityCoupling(EdgeQNConservationRule):
         if isospin.denominator != 1:
             return True
         return any(
-            _get_pair_g_parity(pair, ang_mom, coupled_spin, isospin)
-            == single.g_parity.value
+            _get_pair_g_parity(pair, ang_mom, coupled_spin, isospin) == single_g_parity
             for ang_mom, coupled_spin in _iter_parity_conserving_couplings(
                 single, pair, self.__max_angular_momentum
             )
@@ -1228,9 +1261,12 @@ def _get_pair_g_parity(
 
 
 def _multiply_g_parities(states: list[GParityCouplingEdgeInput]) -> int | None:
-    if any(x.g_parity is None for x in states):
+    """Product of the :math:`G`-parities, or `None` if one is undefined or unknown."""
+    parities = [_known_parity_value(x.g_parity) for x in states]
+    known_parities = [p for p in parities if p is not None]
+    if len(known_parities) != len(parities):
         return None
-    return reduce(operator.mul, (x.g_parity.value for x in states if x.g_parity), 1)
+    return math.prod(known_parities)
 
 
 def clebsch_gordan_helicity_to_canonical(

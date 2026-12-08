@@ -29,7 +29,7 @@ def describe_identical_particle_symmetrization():
                 ],
                 parity == 1,
             )
-            for parity in [-1, 1]
+            for parity in [-1, +1]
         ],
     )
     def it_identical_boson_symmetrization(in_edges, out_edges, expected):
@@ -56,7 +56,7 @@ def describe_identical_particle_symmetrization():
                 ],
                 parity == -1,
             )
-            for parity in [-1, 1]
+            for parity in [-1, +1]
         ],
     )
     def it_identical_fermion_symmetrization(in_edges, out_edges, expected):
@@ -83,7 +83,7 @@ def describe_identical_particle_symmetrization():
                 ],
                 True,
             )
-            for parity in [-1, 1]
+            for parity in [-1, +1]
         ],
     )
     def it_nonidentical_particle_symmetrization(in_edges, out_edges, expected):
@@ -105,7 +105,7 @@ def describe_identical_particle_symmetrization():
                 ],
                 True,
             )
-            for parity in [-1, 1]
+            for parity in [-1, +1]
         ],
     )
     def it_single_particle_case(in_edges, out_edges, expected):

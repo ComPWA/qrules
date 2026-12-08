@@ -14,7 +14,7 @@ from qrules.conservation_rules import (
     parity_conservation,
     spin_magnitude_conservation,
 )
-from qrules.quantum_numbers import EdgeQuantumNumbers, NodeQuantumNumbers
+from qrules.quantum_numbers import UNKNOWN, EdgeQuantumNumbers, NodeQuantumNumbers
 from qrules.solving import (
     CSPSolver,
     QNProblemSet,
@@ -69,7 +69,7 @@ def describe_CSPSolver():
         result = complete_intermediate_states(
             qn_result, new_quantum_number_problem_set, all_particles
         )
-        assert len(result.solutions) == 129
+        assert len(result.solutions) == 151
 
 
 def test_merge_qn_problem_sets(quantum_number_problem_set: QNProblemSet) -> None:
@@ -250,3 +250,27 @@ def quantum_number_problem_set() -> QNProblemSet:
         for strength in sorted(problem_sets)
         for p in problem_sets[strength]
     )
+
+
+def describe_get_candidate_states():
+    @pytest.mark.parametrize(
+        ("solved_value", "expected"),
+        [(-1, True), (+1, True), (None, False)],
+    )
+    def it_matches_unknown_parity_with_any_defined_value(
+        solved_value: int | None, expected: bool
+    ):
+        get_candidate_states = getattr(qrules.solving, "__get_candidate_states")
+        unknown = UNKNOWN
+        candidate = {EdgeQuantumNumbers.pid: 23, EdgeQuantumNumbers.c_parity: unknown}
+        state = {EdgeQuantumNumbers.pid: 23, EdgeQuantumNumbers.c_parity: solved_value}
+        candidates = get_candidate_states(state, [candidate])
+        assert (candidates == [candidate]) is expected
+
+    def it_does_not_match_known_parity_with_other_value():
+        get_candidate_states = getattr(qrules.solving, "__get_candidate_states")
+        candidate = {EdgeQuantumNumbers.parity: -1}
+        assert get_candidate_states({EdgeQuantumNumbers.parity: +1}, [candidate]) == []
+        assert get_candidate_states({EdgeQuantumNumbers.parity: -1}, [candidate]) == [
+            candidate
+        ]

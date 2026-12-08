@@ -48,12 +48,13 @@ def describe_reaction_generation():
 
     def it_resonance_filter(particle_database):
         # https://github.com/ComPWA/qrules/issues/33
-        stm = StateTransitionManager(
-            initial_state=["Y(4260)"],
-            final_state=["D0", "D~0", "pi0", "pi0"],
-            allowed_intermediate_particles=["D"],
-            particle_db=particle_database,
-        )
+        with pytest.warns(UserWarning, match=r"unknown parity: D\(s\)\*-"):
+            stm = StateTransitionManager(
+                initial_state=["Y(4260)"],
+                final_state=["D0", "D~0", "pi0", "pi0"],
+                allowed_intermediate_particles=["D"],
+                particle_db=particle_database,
+            )
         stm.set_allowed_interaction_types([InteractionType.STRONG])
         stm.add_final_state_grouping([["D0", "pi0"], ["D~0", "pi0"]])
         problem_sets = stm.create_problem_sets()

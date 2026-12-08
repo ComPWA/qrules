@@ -105,13 +105,13 @@ def test_spin_all_defined(rule_input: SpinRuleInputType, expected: bool) -> None
                     SpinMagnitudeFacts(spin_magnitude=Fraction(1)),
                 ],
                 SpinMagnitudeNodeFacts(
-                    l_magnitude=Fraction(ang_mom_mag),
-                    s_magnitude=Fraction(coupled_spin_mag),
+                    l_magnitude=Fraction(l_magnitude),
+                    s_magnitude=Fraction(s_magnitude),
                 ),
             ),
             True,
         )
-        for spin2_mag, ang_mom_mag, coupled_spin_mag in zip(
+        for spin2_mag, l_magnitude, s_magnitude in zip(
             (0, 0, 1), (2, 1, 2), (1, 1, 2), strict=True
         )
     ]
@@ -124,13 +124,13 @@ def test_spin_all_defined(rule_input: SpinRuleInputType, expected: bool) -> None
                     SpinMagnitudeFacts(spin_magnitude=Fraction(1)),
                 ],
                 SpinMagnitudeNodeFacts(
-                    l_magnitude=Fraction(ang_mom_mag),
-                    s_magnitude=Fraction(coupled_spin_mag),
+                    l_magnitude=Fraction(l_magnitude),
+                    s_magnitude=Fraction(s_magnitude),
                 ),
             ),
             False,
         )
-        for spin2_mag, ang_mom_mag, coupled_spin_mag in zip(
+        for spin2_mag, l_magnitude, s_magnitude in zip(
             (1, 0, 1), (0, 1, 2), (0, 2, 0), strict=True
         )
     ],

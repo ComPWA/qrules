@@ -60,6 +60,7 @@ from qrules.transition import (
     ReactionInfo,
     SpinFormalism,
     StateTransitionManager,
+    UnknownParityHandling,
 )
 
 if TYPE_CHECKING:
@@ -281,6 +282,7 @@ def generate_transitions(  # ruff: ignore[too-many-positional-arguments]
     ls_couplings: bool = True,
     topology_building: str = "isobar",
     number_of_threads: int | None = None,
+    unknown_parity: UnknownParityHandling = "exclude",
 ) -> ReactionInfo:
     """Generate allowed transitions between an initial and final state.
 
@@ -335,6 +337,11 @@ def generate_transitions(  # ruff: ignore[too-many-positional-arguments]
             transitions. Defaults to the current value returned by
             :meth:`.settings.NumberOfThreads.get`.
 
+        unknown_parity: Whether to use particles with an unknown parity as
+            intermediate states. See `.UnknownParityHandling` for the options. With
+            ``"exclude"``, a warning is emitted if ``allowed_intermediate_particles``
+            contains such particles.
+
     Raises:
         NoSolutionsError: If no transitions are found. See
             :doc:`/usage/troubleshooting` for how to interpret its
@@ -372,6 +379,7 @@ def generate_transitions(  # ruff: ignore[too-many-positional-arguments]
         ls_couplings=ls_couplings,
         topology_building=topology_building,
         number_of_threads=number_of_threads,
+        unknown_parity=unknown_parity,
     )
     if allowed_interaction_types is not None:
         if isinstance(allowed_interaction_types, str):

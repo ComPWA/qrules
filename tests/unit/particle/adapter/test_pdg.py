@@ -6,7 +6,7 @@ from pdg.errors import PdgNoDataError
 
 from qrules.particle import ParticleCollection, load_pdg
 from qrules.particle._adapter.pdg import _load_pdg_particles, _to_mass, _to_width
-from qrules.quantum_numbers import Parity
+from qrules.quantum_numbers import UNKNOWN, Parity
 
 
 @pytest.fixture(scope="module")
@@ -61,6 +61,27 @@ def describe_load_pdg():
         assert pion.parity == Parity(-1)
         assert pion.c_parity is None
         assert pion.g_parity == Parity(-1)
+
+    @pytest.mark.parametrize(
+        ("mcid", "parity", "c_parity", "g_parity"),
+        [
+            pytest.param(111, Parity(-1), Parity(+1), Parity(-1), id="pi0"),
+            pytest.param(23, UNKNOWN, UNKNOWN, None, id="Z0-P-not-listed"),
+            pytest.param(24, UNKNOWN, None, None, id="W+-P-not-listed"),
+            pytest.param(203312, UNKNOWN, None, None, id="Xi(1690)--P-is-?"),
+        ],
+    )
+    def it_distinguishes_unknown_from_undefined_parities(
+        official_particles: ParticleCollection,
+        mcid: int,
+        parity: Parity,
+        c_parity: Parity | None,
+        g_parity: Parity | None,
+    ):
+        particle = official_particles.find(mcid)
+        assert particle.parity == parity
+        assert particle.c_parity == c_parity
+        assert particle.g_parity == g_parity
 
     def it_loads_antiproton_quantum_numbers(
         official_particles: ParticleCollection,
