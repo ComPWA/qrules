@@ -64,6 +64,19 @@ for the helicity formalism, but ``"canonical-helicity"`` and ``"canonical"`` gen
 angular momentum and coupled spins as well on the interaction nodes.
 """
 
+UnknownParityHandling = Literal["exclude", "include"]
+"""How to handle intermediate particles with an unknown parity.
+
+- ``"exclude"``: particles with an `.UNKNOWN` parity, :math:`C`-parity, or
+  :math:`G`-parity are not used as intermediate states.
+- ``"include"``: such particles are used as intermediate states. The conservation rules
+  cannot check an unknown parity, so the solutions contain the :math:`LS`-couplings of
+  both parity hypotheses.
+
+This setting only affects intermediate states. Initial and final state particles are
+always used.
+"""
+
 
 class SolvingMode(Enum):
     """Types of modes for solving."""
@@ -283,7 +296,9 @@ class StateTransitionManager:
         max_angular_momentum: int = 1,
         max_spin_magnitude: float = 2,
         number_of_threads: int | None = None,
+        unknown_parity: UnknownParityHandling = "exclude",
     ) -> None:
+        self.__unknown_parity: UnknownParityHandling = unknown_parity
         if number_of_threads is not None:
             NumberOfThreads.set(number_of_threads)
         self.__number_of_threads = NumberOfThreads.get()
@@ -349,7 +364,7 @@ class StateTransitionManager:
 
         if allowed_intermediate_particles is None:
             self.__intermediate_particles = filter_intermediate_particles(
-                self.__particles
+                self.__particles, unknown_parity=unknown_parity
             )
         else:
             self.set_allowed_intermediate_particles(allowed_intermediate_particles)
@@ -360,7 +375,10 @@ class StateTransitionManager:
         from qrules.workflow import filter_intermediate_particles  # ruff: ignore[import-outside-top-level]
 
         self.__intermediate_particles = filter_intermediate_particles(
-            self.__particles, name_patterns, regex
+            self.__particles,
+            name_patterns,
+            regex,
+            unknown_parity=self.__unknown_parity,
         )
 
     @property
@@ -477,9 +495,7 @@ StateTransition = FrozenTransition[State, InteractionProperties]
 """Transition of some initial `.State` to a final `.State`."""
 
 
-def _sort_tuple(
-    iterable: Iterable[StateTransition],
-) -> tuple[StateTransition, ...]:
+def _sort_tuple(iterable: Iterable[StateTransition], /) -> tuple[StateTransition, ...]:
     return tuple(sorted(iterable))
 
 
