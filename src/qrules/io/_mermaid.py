@@ -68,7 +68,7 @@ def _get_mermaid_node(edge_id: int, node_id: int | None = None) -> str:
     return f"N{node_id}"
 
 
-def _to_style_dict(style: dict[str, Any] | None) -> dict[str, Any]:
+def _to_style_dict(style: dict[str, Any] | None, /) -> dict[str, Any]:
     return dict(style) if style else {}
 
 
