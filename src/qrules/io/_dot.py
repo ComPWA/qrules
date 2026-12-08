@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
-def _create_default_figure_style(style: dict[str, Any] | None) -> dict[str, Any]:
+def _create_default_figure_style(style: dict[str, Any] | None, /) -> dict[str, Any]:
     figure_style = {"bgcolor": None}
     if style is None:
         return figure_style

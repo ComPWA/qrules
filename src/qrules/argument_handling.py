@@ -29,6 +29,7 @@ from qrules.conservation_rules import (
     GraphElementRule,
 )
 from qrules.quantum_numbers import (
+    UNKNOWN,
     EdgeQuantumNumber,
     EdgeQuantumNumbers,
     NodeQuantumNumber,
@@ -40,6 +41,7 @@ from qrules.quantum_numbers import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    from attrs import AttrsInstance
     from typing_extensions import TypeForm, TypeIs
 
 Scalar = int | float | Fraction
@@ -68,6 +70,27 @@ def _is_optional(field_type: TypeForm[object], /) -> bool:
     return get_origin(field_type) is Union and type(None) in get_args(field_type)
 
 
+def _qn_type_of(field_type: TypeForm[object], /) -> TypeForm[object]:
+    """Get the quantum number type of a rule input field type, ignoring `.UNKNOWN`.
+
+    A parity field can hold `.UNKNOWN` besides its quantum number type, but the rule
+    still requires that quantum number.
+
+    >>> _qn_type_of(Parity | UNKNOWN)
+    <class 'qrules.quantum_numbers.Parity'>
+    >>> _qn_type_of(Parity | UNKNOWN | None) == Parity | None
+    True
+    >>> _qn_type_of(int)
+    <class 'int'>
+    """
+    if get_origin(field_type) is not Union:
+        return field_type
+    remaining = tuple(arg for arg in get_args(field_type) if arg is not UNKNOWN)
+    if len(remaining) == 1:
+        return remaining[0]
+    return Union[remaining]  # ruff: ignore[non-pep604-annotation-union]
+
+
 def _is_sequence_type(input_type: TypeForm[object], /) -> bool:
     return get_origin(input_type) in {list, tuple}
 
@@ -92,7 +115,7 @@ def _is_node_quantum_number(qn_type: object, /) -> TypeIs[TypeForm[NodeQuantumNu
 class _CompositeArgumentCheck:
     def __init__(
         self,
-        class_field_types: list[EdgeQuantumNumber] | list[NodeQuantumNumber],
+        class_field_types: Sequence[TypeForm[object]],
     ) -> None:
         self.__class_field_types = class_field_types
 
@@ -194,19 +217,17 @@ class _ValueExtractor(Generic[_ElementType]):
             return None
         supertype = getattr(self.__obj_type, "__supertype__", None)
         if supertype == Parity:
-            return Parity(int(value))  # ty: ignore[invalid-return-type]
+            if value is UNKNOWN:
+                return UNKNOWN
+            return Parity(int(value))  # ty: ignore[invalid-explicit-return]
         return self.__obj_type(value)
 
 
 class _CompositeArgumentCreator:
-    def __init__(self, class_type: type) -> None:
+    def __init__(self, class_type: type[AttrsInstance]) -> None:
         self.__class_type = class_type
         self.__extractors = {
-            class_field.name: (
-                _ValueExtractor[EdgeQuantumNumber](class_field.type)
-                if _is_edge_quantum_number(class_field.type)
-                else _ValueExtractor[NodeQuantumNumber](class_field.type)
-            )
+            class_field.name: _ValueExtractor(_qn_type_of(class_field.type))
             for class_field in attrs.fields(class_type)
         }
 
@@ -262,9 +283,10 @@ class RuleArgumentHandler:
                 )
             elif attrs.has(qn_type):
                 class_field_types = [
-                    class_field.type
+                    field_qn_type
                     for class_field in attrs.fields(qn_type)
-                    if not _is_optional(class_field.type)
+                    for field_qn_type in [_qn_type_of(class_field.type)]
+                    if not _is_optional(field_qn_type)
                 ]
                 qn_check_function = _CompositeArgumentCheck(class_field_types)
             else:
@@ -395,11 +417,8 @@ def _get_qn_types(class_type: Any) -> list[Any]:
         return [_QN_TYPE_BY_NAME[name] for name in class_type.__annotations__]
     if attrs.has(class_type):
         return [
-            (
-                get_args(class_field.type)[0]
-                if _is_optional(class_field.type)
-                else class_field.type
-            )
+            get_args(field_type)[0] if _is_optional(field_type) else field_type
             for class_field in attrs.fields(class_type)
+            for field_type in [_qn_type_of(class_field.type)]
         ]
     return [class_type]

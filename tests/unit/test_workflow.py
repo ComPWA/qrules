@@ -1,4 +1,5 @@
 import json
+import warnings
 from fractions import Fraction
 from typing import Any
 
@@ -58,7 +59,9 @@ def describe_AllowedIntermediateParticles():
 
 def describe_filter_intermediate_particles():
     def it_selects_all_without_filter(particle_database: ParticleCollection):
-        selection = filter_intermediate_particles(particle_database)
+        selection = filter_intermediate_particles(
+            particle_database, unknown_parity="include"
+        )
         assert not selection.is_filtered
         assert len(selection.particles) == len(particle_database)
         assert len(selection.names) == len(particle_database)
@@ -85,6 +88,62 @@ def describe_filter_intermediate_particles():
         assert [p[EdgeQuantumNumbers.pid] for p in selection.particles] == [
             particle_database.find(name).pid for name in selection.names
         ]
+
+    def describe_unknown_parity():
+        def it_excludes_unknown_parities_by_default(
+            particle_database: ParticleCollection,
+        ):
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                selection = filter_intermediate_particles(particle_database)
+            assert not selection.is_filtered
+            assert "D(s)*+" not in selection.names
+            assert "Z0" not in selection.names  # unknown C-parity
+            assert "D(s)+" in selection.names
+
+        def it_warns_about_excluded_matches(particle_database: ParticleCollection):
+            with pytest.warns(UserWarning, match=r"unknown parity: D\(s\)\*\+"):
+                selection = filter_intermediate_particles(
+                    particle_database, ["D(s)*+", "D(s)+"]
+                )
+            assert selection.names == ("D(s)+",)
+
+        def it_keeps_explicit_matches_if_included(
+            particle_database: ParticleCollection,
+        ):
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                selection = filter_intermediate_particles(
+                    particle_database, "D(s)*+", unknown_parity="include"
+                )
+            assert selection.names == ("D(s)*+",)
+
+        def it_rejects_invalid_values(particle_database: ParticleCollection):
+            with pytest.raises(ValueError, match="unknown_parity"):
+                filter_intermediate_particles(
+                    particle_database,
+                    unknown_parity="hypotheses",  # ty: ignore[invalid-argument-type]
+                )
+
+        def it_solves_filtered_like_unfiltered(particle_database: ParticleCollection):
+            # The filter must not let each node pick its own value of the unknown parity
+            particle_db = ParticleCollection(
+                particle_database[name]
+                for name in ["D(s1)(2460)+", "D(s)*+", "D(s)+", "pi0", "gamma"]
+            )
+
+            def generate(allowed_intermediate_particles: list[str] | None):
+                return qrules.generate_transitions(
+                    initial_state="D(s1)(2460)+",
+                    final_state=["D(s)+", "pi0", "gamma"],
+                    allowed_intermediate_particles=allowed_intermediate_particles,
+                    allowed_interaction_types=["strong", "EM"],
+                    formalism="canonical-helicity",
+                    particle_db=particle_db,
+                    unknown_parity="include",
+                )
+
+            assert generate(["D(s)*+"]) == generate(None)
 
 
 def describe_find_solutions():

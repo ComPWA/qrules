@@ -9,10 +9,16 @@ from inspect import isfunction
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias
 
 import attrs
-from attrs import frozen
+from attrs import field, frozen
 
+from qrules._attrs import optional_converter, to_fraction, to_parity
 from qrules.particle import Particle, ParticleWithSpin, Spin, _render_fraction
-from qrules.quantum_numbers import EdgeQuantumNumbers, InteractionProperties
+from qrules.quantum_numbers import (
+    UNKNOWN,
+    EdgeQuantumNumbers,
+    InteractionProperties,
+    Parity,
+)
 from qrules.solving import (
     EdgeSettings,
     GraphEdgePropertyMap,
@@ -339,6 +345,13 @@ def _(_: None) -> str:
     return R"\mathrm{None}"
 
 
+@as_latex.register(type(UNKNOWN))
+@as_string.register(type(UNKNOWN))
+def _(_: UNKNOWN) -> str:
+    """Render an `.UNKNOWN` parity, for instance in edge properties."""
+    return "?"
+
+
 @as_string.register(dict)
 def _(obj: dict) -> str:
     return __render_mapping(obj, _PLAIN_FORMATTER)
@@ -473,7 +486,7 @@ def __render_rule(rule: Rule) -> str:
 
 def __get_type(rule: Rule, /) -> type[Rule]:
     if isfunction(rule):
-        return rule  # ty: ignore[invalid-return-type]
+        return rule  # ty: ignore[invalid-explicit-return]
     return type(rule)
 
 
@@ -596,13 +609,30 @@ class QuantumNumberSignature:
     ... })
     >>> as_string(baryon)
     '3/2(3/2⁺)'
+    >>> as_string(
+    ...     QuantumNumberSignature.from_property_map({
+    ...         EQN.spin_magnitude: 0,
+    ...         EQN.parity: UNKNOWN,
+    ...     })
+    ... )
+    '0?'
     """
 
-    spin_magnitude: Fraction | None = None
-    parity: int | None = None
-    c_parity: int | None = None
-    isospin_magnitude: Fraction | None = None
-    g_parity: int | None = None
+    spin_magnitude: Fraction | None = field(
+        default=None, converter=optional_converter(to_fraction)
+    )
+    parity: Parity | UNKNOWN | None = field(
+        default=None, converter=optional_converter(to_parity)
+    )
+    c_parity: Parity | UNKNOWN | None = field(
+        default=None, converter=optional_converter(to_parity)
+    )
+    isospin_magnitude: Fraction | None = field(
+        default=None, converter=optional_converter(to_fraction)
+    )
+    g_parity: Parity | UNKNOWN | None = field(
+        default=None, converter=optional_converter(to_parity)
+    )
 
     @classmethod
     def from_property_map(cls, qn_map: Mapping[Any, Any]) -> QuantumNumberSignature:
@@ -611,33 +641,17 @@ class QuantumNumberSignature:
         strangeness = qn_map.get(EdgeQuantumNumbers.strangeness) or 0
         c_parity = None
         if baryon_number == 0 and charge == 0 and strangeness == 0:
-            c_parity = _to_optional_int(qn_map.get(EdgeQuantumNumbers.c_parity))
+            c_parity = qn_map.get(EdgeQuantumNumbers.c_parity)
         g_parity = None
         if baryon_number == 0 and strangeness == 0:
-            g_parity = _to_optional_int(qn_map.get(EdgeQuantumNumbers.g_parity))
+            g_parity = qn_map.get(EdgeQuantumNumbers.g_parity)
         return cls(
-            spin_magnitude=_to_optional_fraction(
-                qn_map.get(EdgeQuantumNumbers.spin_magnitude)
-            ),
-            parity=_to_optional_int(qn_map.get(EdgeQuantumNumbers.parity)),
+            spin_magnitude=qn_map.get(EdgeQuantumNumbers.spin_magnitude),
+            parity=qn_map.get(EdgeQuantumNumbers.parity),
             c_parity=c_parity,
-            isospin_magnitude=_to_optional_fraction(
-                qn_map.get(EdgeQuantumNumbers.isospin_magnitude)
-            ),
+            isospin_magnitude=qn_map.get(EdgeQuantumNumbers.isospin_magnitude),
             g_parity=g_parity,
         )
-
-
-def _to_optional_fraction(value: Any) -> Fraction | None:
-    if value is None:
-        return None
-    return Fraction(value)
-
-
-def _to_optional_int(value: Any) -> int | None:
-    if value is None:
-        return None
-    return int(value)
 
 
 @as_string.register(QuantumNumberSignature)
@@ -669,8 +683,14 @@ def __render_signature(
     return f"{ig}({jpc})"
 
 
-def __render_parity_signs(*parities: int | None) -> str:
-    return "".join("+" if p > 0 else "-" for p in parities if p is not None)
+def __render_parity_signs(*parities: Parity | UNKNOWN | None) -> str:
+    return "".join(__render_parity_sign(p) for p in parities if p is not None)
+
+
+def __render_parity_sign(parity: Parity | UNKNOWN, /) -> str:
+    if parity is UNKNOWN:
+        return "?"
+    return "+" if parity > 0 else "-"
 
 
 @as_string.register(tuple)
@@ -754,7 +774,7 @@ def strip_projections(
     )
 
 
-def __to_particle(state: Any) -> Particle:
+def __to_particle(state: Any, /) -> Particle:
     if isinstance(state, State):
         return state.particle
     if isinstance(state, tuple) and len(state) == 2:

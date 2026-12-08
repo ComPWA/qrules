@@ -20,7 +20,7 @@ from qrules.particle import (
 )
 
 # For eval tests
-from qrules.quantum_numbers import Parity  # ruff: ignore[unused-import]
+from qrules.quantum_numbers import UNKNOWN, Parity
 
 
 def gen_namespace_with_fraction():
@@ -64,6 +64,23 @@ def describe_Particle():
             from_repr = eval(repr_method(instance), None, gen_namespace_with_fraction())
             assert from_repr == instance
 
+    @pytest.mark.parametrize(
+        ("parity", "expected"),
+        [
+            (Parity(-1), "parity=-1,"),
+            (Parity(+1), "parity=+1,"),
+            (UNKNOWN, "parity=UNKNOWN,"),
+        ],
+    )
+    def it_pretty_prints_parity(parity: Parity, expected: str):
+        particle = Particle(name="X", pid=1, mass=1.0, spin=0, parity=parity)
+        assert expected in pretty(particle)
+
+    def it_pretty_prints_unknown_parity_from_database(
+        particle_database: ParticleCollection,
+    ):
+        assert "parity=UNKNOWN," in pretty(particle_database["D(s)*+"])
+
     def it_exceptions():
         test_state = Particle(
             name="MyParticle",
@@ -92,6 +109,16 @@ def describe_Particle():
                 isospin=(0, 0),
                 charmness=1,
             )
+
+    def it_has_unknown_parity_by_default():
+        particle = Particle(name="X", pid=1, mass=1.0, spin=0)
+        assert particle.parity == UNKNOWN
+        assert particle.c_parity is None
+        assert particle.g_parity is None
+
+    def it_requires_a_parity():
+        with pytest.raises(TypeError, match=r"Parity must be an integer"):
+            Particle(name="X", pid=1, mass=1.0, spin=0, parity=None)  # ty: ignore[invalid-argument-type]
 
     def it_eq():
         particle = Particle(
@@ -354,3 +381,18 @@ def describe_create_particle():
         )
         assert template_particle.isospin != new_isospin
         assert new_particle.isospin == new_isospin
+
+    def it_overwrites_parities(particle_database: ParticleCollection):
+        new_particle = create_particle(
+            particle_database["pi0"],
+            parity=UNKNOWN,
+            c_parity=-1,
+            g_parity=+1,
+        )
+        assert new_particle.parity == UNKNOWN
+        assert new_particle.c_parity == Parity(-1)
+        assert new_particle.g_parity == Parity(+1)
+
+    def it_keeps_unknown_parity_of_template(particle_database: ParticleCollection):
+        new_particle = create_particle(particle_database["Z0"], name="new Z0")
+        assert new_particle.parity == UNKNOWN
