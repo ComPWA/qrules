@@ -39,6 +39,30 @@ def describe_parity_conservation():
         [
             (
                 [
+                    Parity(parity_in1),
+                    Parity(1),
+                ],
+                [
+                    Parity(parity_out),
+                ],
+                NodeQuantumNumbers.l_magnitude(Fraction(l_magnitude)),
+                parity_in1 == parity_out * (-1) ** (l_magnitude),
+            )
+            for parity_in1, parity_out, l_magnitude in product(
+                [-1, 1], [-1, 1], range(5)
+            )
+        ],
+    )
+    def it_conserves_parity_in_production(
+        in_parities, out_parities, l_magnitude, expected
+    ):
+        assert parity_conservation(in_parities, out_parities, l_magnitude) is expected
+
+    @pytest.mark.parametrize(
+        ("in_parities", "out_parities", "l_magnitude", "expected"),
+        [
+            (
+                [
                     HelicityParityEdgeInput(
                         parity=in_parity,
                         spin_magnitude=in_spin_mag,
@@ -107,6 +131,18 @@ def describe_parity_conservation():
             parity_conservation_helicity(in_parities, out_parities, l_magnitude)
             is expected
         )
+        # production node 1 2 -> 3 mirrors the decay node 3 -> 1 2
+        assert (
+            parity_conservation_helicity(out_parities, in_parities, l_magnitude)
+            is expected
+        )
+
+    def it_ignores_nodes_that_are_not_two_body():
+        edge = HelicityParityEdgeInput(
+            parity=Parity(-1), spin_magnitude=0, spin_projection=0
+        )
+        prefactor = NodeQuantumNumbers.parity_prefactor(1)
+        assert parity_conservation_helicity([edge, edge], [edge, edge], prefactor)
 
 
 def describe_unknown_parity():
@@ -122,6 +158,7 @@ def describe_unknown_parity():
     def it_passes_parity_conservation(in_parities, out_parities, l_magnitude: int):
         l_mag = NodeQuantumNumbers.l_magnitude(Fraction(l_magnitude))
         assert parity_conservation(in_parities, out_parities, l_mag) is True
+        assert parity_conservation(out_parities, in_parities, l_mag) is True
 
     @pytest.mark.parametrize("parity_prefactor", [-1, +1])
     @pytest.mark.parametrize("unknown_edge", range(3))
@@ -139,3 +176,4 @@ def describe_unknown_parity():
         )
         prefactor = NodeQuantumNumbers.parity_prefactor(parity_prefactor)
         assert parity_conservation_helicity(edges[:1], edges[1:], prefactor) is True
+        assert parity_conservation_helicity(edges[1:], edges[:1], prefactor) is True
