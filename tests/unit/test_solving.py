@@ -10,6 +10,7 @@ import qrules.system_control
 from qrules.conservation_rules import (
     c_parity_conservation,
     isospin_conservation,
+    isospin_validity,
     parity_conservation,
     spin_magnitude_conservation,
     spin_validity,
@@ -22,6 +23,7 @@ from qrules.solving import (
     filter_quantum_number_problem_set,
     merge_qn_problem_sets,
 )
+from qrules.topology import MutableTransition
 
 if TYPE_CHECKING:
     from qrules.argument_handling import GraphEdgePropertyMap
@@ -91,20 +93,8 @@ def describe_CSPSolver():
         final_state: list[str], expected_solutions: int
     ) -> None:
         # Without node quantum numbers, the rule has no CSP variables to constrain
-        stm = qrules.StateTransitionManager(
-            initial_state=["J/psi(1S)"],
-            final_state=final_state,
-            formalism="helicity",
-            number_of_threads=1,
-        )
-        problem_sets = stm.create_problem_sets()
-        problem_set = next(
-            p.to_qn_problem_set()
-            for strength in sorted(problem_sets)
-            for p in problem_sets[strength]
-        )
         filtered_problem_set = filter_quantum_number_problem_set(
-            problem_set,
+            _create_jpsi_decay_problem_set(final_state),
             edge_rules=set(),
             node_rules={isospin_conservation},
             edge_properties={
@@ -118,6 +108,36 @@ def describe_CSPSolver():
         assert not result.not_executed_node_rules
         if expected_solutions == 0:
             assert result.violated_node_rules == {0: {"isospin_conservation"}}
+
+    def it_reports_violated_rules_on_fixed_edges():
+        problem_set = filter_quantum_number_problem_set(
+            _create_jpsi_decay_problem_set(["pi+", "pi-"]),
+            edge_rules={isospin_validity},
+            node_rules=set(),
+            edge_properties={
+                EdgeQuantumNumbers.isospin_magnitude,
+                EdgeQuantumNumbers.isospin_projection,
+            },
+            node_properties=(),
+        )
+        facts = problem_set.initial_facts
+        pi_plus_id = next(iter(facts.topology.outgoing_edge_ids))
+        invalid_states = {
+            **facts.states,
+            pi_plus_id: {
+                **facts.states[pi_plus_id],
+                EdgeQuantumNumbers.isospin_projection: 2,  # |I_3| > I = 1
+            },
+        }
+        invalid_problem_set = attrs.evolve(
+            problem_set,
+            initial_facts=MutableTransition(
+                facts.topology, invalid_states, facts.interactions
+            ),
+        )
+        result = CSPSolver().find_solutions(invalid_problem_set)
+        assert result.solutions == []
+        assert result.violated_edge_rules == {pi_plus_id: {"isospin_validity"}}
 
 
 def test_merge_qn_problem_sets() -> None:
@@ -225,6 +245,29 @@ def describe_complete_intermediate_states():
             assert props[NodeQuantumNumbers.l_magnitude] == l_magnitude
             assert props[NodeQuantumNumbers.s_magnitude] == s_magnitude
 
+    def it_merges_node_facts_into_solutions():
+        problem_set = filter_quantum_number_problem_set(
+            _create_jpsi_decay_problem_set(["pi+", "pi-"]),
+            edge_rules=set(),
+            node_rules=set(),
+            edge_properties={EdgeQuantumNumbers.pid},
+            node_properties=(),
+        )
+        facts = problem_set.initial_facts
+        l_magnitude = NodeQuantumNumbers.l_magnitude
+        problem_set_with_node_facts = attrs.evolve(
+            problem_set,
+            initial_facts=MutableTransition(
+                facts.topology, facts.states, {0: {l_magnitude: 1}}
+            ),
+        )
+        qn_result = CSPSolver().find_solutions(problem_set_with_node_facts)
+        result = complete_intermediate_states(
+            qn_result, problem_set_with_node_facts, allowed_intermediate_states=[]
+        )
+        assert result.solutions
+        assert all(s.interactions[0][l_magnitude] == 1 for s in result.solutions)
+
 
 @pytest.fixture(scope="session")
 def all_particles():
@@ -271,3 +314,18 @@ def describe_get_candidate_states():
         assert get_candidate_states({EdgeQuantumNumbers.parity: -1}, [candidate]) == [
             candidate
         ]
+
+
+def _create_jpsi_decay_problem_set(final_state: list[str]) -> QNProblemSet:
+    stm = qrules.StateTransitionManager(
+        initial_state=["J/psi(1S)"],
+        final_state=final_state,
+        formalism="helicity",
+        number_of_threads=1,
+    )
+    problem_sets = stm.create_problem_sets()
+    return next(
+        p.to_qn_problem_set()
+        for strength in sorted(problem_sets)
+        for p in problem_sets[strength]
+    )
