@@ -241,6 +241,7 @@ def test_pipeline_reproduces_state_transition_manager(reaction: ReactionInfo):
             type_settings=create_interaction_settings(
                 particle_db=particle_db,
                 max_angular_momentum=2,
+                ls_couplings=reaction.formalism != "helicity",
             ),
             allowed_types=[InteractionType.STRONG],
         ),
@@ -267,7 +268,7 @@ def test_qn_transitions_are_projection_free():
         allowed_intermediate_particles=["f(0)(980)", "f(0)(1500)"],
         interaction_config=InteractionConfig(
             type_settings=create_interaction_settings(
-                particle_db=particle_db, max_angular_momentum=2
+                particle_db=particle_db, max_angular_momentum=2, ls_couplings=True
             ),
             allowed_types=[InteractionType.STRONG],
         ),
@@ -323,6 +324,7 @@ def test_spin_projections_reenabled_through_problem_sets():
         allowed_intermediate_particles=["f(2)(1270)"],
         allowed_interaction_types=["strong", "EM"],
         max_angular_momentum=2,
+        ls_couplings=True,
         final_state_groupings=[[["pi0", "pi0"]]],
     )
     spin_projections: dict[str, Fraction | list[Fraction]] = {
@@ -444,7 +446,7 @@ def test_generate_qn_transitions_raises_no_solutions_error():
             allowed_interaction_types="strong",
         )
     violated_rules = exc_info.value.execution_info.violated_node_rules[0]
-    assert "g_parity_conservation" in violated_rules
+    assert "GParityCoupling" in violated_rules
 
 
 def test_generate_qn_transitions():

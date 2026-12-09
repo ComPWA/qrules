@@ -279,7 +279,7 @@ def generate_transitions(  # ruff: ignore[too-many-positional-arguments]
     mass_conservation_factor: float | None = 3.0,
     max_angular_momentum: int = 2,
     max_spin_magnitude: float = 2,
-    ls_couplings: bool = True,
+    ls_couplings: bool | None = None,
     topology_building: str = "isobar",
     number_of_threads: int | None = None,
     unknown_parity: UnknownParityHandling = "exclude",
@@ -324,7 +324,9 @@ def generate_transitions(  # ruff: ignore[too-many-positional-arguments]
         ls_couplings: If `False`, the solver does not enumerate
             :math:`LS`-combinations; the couplings can be reconstructed from the spins
             and parities of the solutions afterwards (see
-            `.create_interaction_settings`).
+            `.create_interaction_settings`). Defaults to `False` for the ``"helicity"``
+            formalism and to `True` for the canonical formalisms, which output the
+            :math:`LS`-combinations.
 
         topology_building (str): Technique with which to build the `.Topology`
             instances. Allowed values are:

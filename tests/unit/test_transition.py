@@ -82,7 +82,7 @@ def describe_NoSolutionsError():
             stm.find_solutions(problem_sets)
         assert isinstance(exc_info.value, RuntimeError)
         violated_rules = exc_info.value.execution_info.violated_node_rules[0]
-        assert "g_parity_conservation" in violated_rules
+        assert "GParityCoupling" in violated_rules
 
 
 def describe_SolutionContainer():

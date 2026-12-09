@@ -280,6 +280,7 @@ def quantum_number_problem_set() -> QNProblemSet:
         initial_state=["psi(2S)"],
         final_state=["gamma", "eta", "eta"],
         formalism="helicity",
+        ls_couplings=True,
     )
     problem_sets = stm.create_problem_sets()
     return next(

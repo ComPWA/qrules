@@ -84,6 +84,7 @@ from qrules.transition import (
     SolvingMode,
     SpinFormalism,
     UnknownParityHandling,
+    _resolve_ls_couplings,
 )
 
 if TYPE_CHECKING:
@@ -651,8 +652,8 @@ def _convert_to_particle_definitions(
         graph = MutableTransition(
             topology=topology,
             interactions={
-                i: create_interaction_properties(x)
-                for i, x in solution.interactions.items()
+                i: create_interaction_properties(solution.interactions.get(i, {}))
+                for i in topology.nodes
             },
             states={
                 i: find_particle(x, particle_db) for i, x in solution.states.items()
@@ -789,7 +790,7 @@ def create_qn_problem_sets(  # ruff: ignore[too-many-positional-arguments]
     mass_conservation_factor: float | None = 3.0,
     max_angular_momentum: int = 1,
     max_spin_magnitude: float = 2,
-    ls_couplings: bool = True,
+    ls_couplings: bool | None = None,
     final_state_groupings: list[list[list[str]]] | None = None,
     allowed_channels: Iterable[str] | None = None,
     unknown_parity: UnknownParityHandling = "exclude",
@@ -807,7 +808,9 @@ def create_qn_problem_sets(  # ruff: ignore[too-many-positional-arguments]
     with more than one initial state, ``allowed_channels`` (e.g. ``["s"]`` or ``["t",
     "u"]``) restricts the problem sets to specific Mandelstam channels (see
     `.determine_reaction_channel`). With ``ls_couplings=False``, the solver does not
-    enumerate :math:`LS`-combinations (see `.create_interaction_settings`).
+    enumerate :math:`LS`-combinations (see `.create_interaction_settings`). This is the
+    default for the ``"helicity"`` formalism, whereas the canonical formalisms enumerate
+    them by default, since they output the :math:`LS`-combinations.
 
     The ``unknown_parity`` setting (see `.UnknownParityHandling`) is ignored if
     ``allowed_intermediate_particles`` is an `AllowedIntermediateParticles` instance.
@@ -830,7 +833,7 @@ def create_qn_problem_sets(  # ruff: ignore[too-many-positional-arguments]
                 mass_conservation_factor=mass_conservation_factor,
                 max_angular_momentum=max_angular_momentum,
                 max_spin_magnitude=max_spin_magnitude,
-                ls_couplings=ls_couplings,
+                ls_couplings=_resolve_ls_couplings(ls_couplings, formalism),
             )
         )
     if allowed_interaction_types is not None:
@@ -1022,7 +1025,7 @@ def generate_qn_transitions(  # ruff: ignore[too-many-positional-arguments]
     mass_conservation_factor: float | None = 3.0,
     max_angular_momentum: int = 1,
     max_spin_magnitude: float = 2,
-    ls_couplings: bool = True,
+    ls_couplings: bool | None = None,
     final_state_groupings: list[list[list[str]]] | None = None,
     allowed_channels: Iterable[str] | None = None,
     topology_building: str = "isobar",
@@ -1034,8 +1037,7 @@ def generate_qn_transitions(  # ruff: ignore[too-many-positional-arguments]
     `create_qn_problem_sets` and `find_qn_transitions`, so that the intermediate states
     of the reaction are not matched against a particle database, but remain the
     quantum-number sets that were solved for. The arguments mirror those of
-    `.generate_transitions`; ``ls_couplings=False`` additionally switches off the
-    enumeration of :math:`LS`-combinations (see `.create_interaction_settings`).
+    `.generate_transitions`.
 
     Raises:
         NoSolutionsError: If no transitions are found. See

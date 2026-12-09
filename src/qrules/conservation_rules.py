@@ -660,7 +660,7 @@ class SpinParityFacts(TypedDict):
     """Facts required by `SpinParityCoupling`; a subset of `.EdgeFacts`."""
 
     spin_magnitude: Fraction
-    parity: int
+    parity: Parity | UNKNOWN | None
 
 
 def ls_spin_validity(spin_input: SpinNodeInput) -> bool:
@@ -941,8 +941,11 @@ def _iter_ls_couplings(
     single_spin: Fraction,
     pair_spins: list[Fraction],
     max_angular_momentum: int,
+    max_spin_magnitude: float | None = None,
 ) -> Iterator[tuple[int, Fraction]]:
     for coupled_spin in _couple_spins(*pair_spins):
+        if max_spin_magnitude is not None and coupled_spin > max_spin_magnitude:
+            continue
         for ang_mom in range(max_angular_momentum + 1):
             # membership in the coupling series, not just the triangle rule: J must
             # differ from both L and S by an integer
@@ -979,8 +982,11 @@ class SpinCoupling(EdgeQNConservationRule):
     False
     """
 
-    def __init__(self, max_angular_momentum: int) -> None:
+    def __init__(
+        self, max_angular_momentum: int, max_spin_magnitude: float | None = None
+    ) -> None:
         self.__max_angular_momentum = max_angular_momentum
+        self.__max_spin_magnitude = max_spin_magnitude
 
     def __call__(
         self,
@@ -1003,6 +1009,7 @@ class SpinCoupling(EdgeQNConservationRule):
             single["spin_magnitude"],
             [x["spin_magnitude"] for x in pair],
             self.__max_angular_momentum,
+            self.__max_spin_magnitude,
         )
         return any(couplings)
 
@@ -1027,8 +1034,11 @@ class SpinParityCoupling(EdgeQNConservationRule):
     False
     """
 
-    def __init__(self, max_angular_momentum: int) -> None:
+    def __init__(
+        self, max_angular_momentum: int, max_spin_magnitude: float | None = None
+    ) -> None:
         self.__max_angular_momentum = max_angular_momentum
+        self.__max_spin_magnitude = max_spin_magnitude
 
     def __call__(
         self,
@@ -1041,14 +1051,17 @@ class SpinParityCoupling(EdgeQNConservationRule):
         parities = [single["parity"], *(x["parity"] for x in pair)]
         if any(parity is None for parity in parities):
             return False
-        single_parity, *pair_parities = parities
-        pair_parity = pair_parities[0] * pair_parities[1]
+        if any(parity is UNKNOWN for parity in parities):
+            return True
+        single_parity, *pair_parities = (int(p) for p in parities)
+        pair_parity = math.prod(pair_parities)
         return any(
             single_parity == pair_parity * (-1) ** ang_mom
             for ang_mom, _ in _iter_ls_couplings(
                 single["spin_magnitude"],
                 [x["spin_magnitude"] for x in pair],
                 self.__max_angular_momentum,
+                self.__max_spin_magnitude,
             )
         )
 
@@ -1078,6 +1091,7 @@ def _iter_parity_conserving_couplings(
     single: CParityCouplingEdgeInput | GParityCouplingEdgeInput,
     pair: list[CParityCouplingEdgeInput] | list[GParityCouplingEdgeInput],
     max_angular_momentum: int,
+    max_spin_magnitude: float | None = None,
 ) -> Iterator[tuple[int, Fraction]]:
     """Iterate over the :math:`(L, S)` couplings that also conserve parity.
 
@@ -1091,6 +1105,7 @@ def _iter_parity_conserving_couplings(
         single.spin_magnitude,
         [x.spin_magnitude for x in pair],
         max_angular_momentum,
+        max_spin_magnitude,
     ):
         if (
             single_parity is None
@@ -1148,8 +1163,11 @@ class CParityCoupling(EdgeQNConservationRule):
     False
     """
 
-    def __init__(self, max_angular_momentum: int) -> None:
+    def __init__(
+        self, max_angular_momentum: int, max_spin_magnitude: float | None = None
+    ) -> None:
         self.__max_angular_momentum = max_angular_momentum
+        self.__max_spin_magnitude = max_spin_magnitude
 
     def __call__(
         self,
@@ -1171,7 +1189,7 @@ class CParityCoupling(EdgeQNConservationRule):
         return any(
             _get_pair_c_parity(pair, ang_mom, coupled_spin) == single_c_parity
             for ang_mom, coupled_spin in _iter_parity_conserving_couplings(
-                single, pair, self.__max_angular_momentum
+                single, pair, self.__max_angular_momentum, self.__max_spin_magnitude
             )
         )
 
@@ -1217,8 +1235,11 @@ class GParityCoupling(EdgeQNConservationRule):
     True
     """
 
-    def __init__(self, max_angular_momentum: int) -> None:
+    def __init__(
+        self, max_angular_momentum: int, max_spin_magnitude: float | None = None
+    ) -> None:
         self.__max_angular_momentum = max_angular_momentum
+        self.__max_spin_magnitude = max_spin_magnitude
 
     def __call__(
         self,
@@ -1243,7 +1264,7 @@ class GParityCoupling(EdgeQNConservationRule):
         return any(
             _get_pair_g_parity(pair, ang_mom, coupled_spin, isospin) == single_g_parity
             for ang_mom, coupled_spin in _iter_parity_conserving_couplings(
-                single, pair, self.__max_angular_momentum
+                single, pair, self.__max_angular_momentum, self.__max_spin_magnitude
             )
         )
 

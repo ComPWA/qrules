@@ -64,6 +64,22 @@ interaction nodes, whereas ``"canonical-helicity"`` and ``"canonical"`` keep the
 :math:`LS`-combinations.
 """
 
+
+def _resolve_ls_couplings(ls_couplings: bool | None, formalism: SpinFormalism) -> bool:
+    """Enumerate :math:`LS`-couplings by default only if the formalism outputs them.
+
+    >>> _resolve_ls_couplings(None, "helicity")
+    False
+    >>> _resolve_ls_couplings(None, "canonical-helicity")
+    True
+    >>> _resolve_ls_couplings(True, "helicity")
+    True
+    """
+    if ls_couplings is None:
+        return formalism != "helicity"
+    return ls_couplings
+
+
 UnknownParityHandling = Literal["exclude", "include"]
 """How to handle intermediate particles with an unknown parity.
 
@@ -294,7 +310,7 @@ class StateTransitionManager:
         mass_conservation_factor: float | None = 3.0,
         max_angular_momentum: int = 1,
         max_spin_magnitude: float = 2,
-        ls_couplings: bool = True,
+        ls_couplings: bool | None = None,
         number_of_threads: int | None = None,
         unknown_parity: UnknownParityHandling = "exclude",
     ) -> None:
@@ -359,7 +375,7 @@ class StateTransitionManager:
                 mass_conservation_factor=mass_conservation_factor,
                 max_angular_momentum=max_angular_momentum,
                 max_spin_magnitude=max_spin_magnitude,
-                ls_couplings=ls_couplings,
+                ls_couplings=_resolve_ls_couplings(ls_couplings, formalism),
             )
 
         if allowed_intermediate_particles is None:

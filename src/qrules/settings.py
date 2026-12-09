@@ -150,7 +150,7 @@ def create_interaction_settings(  # ruff: ignore[too-many-positional-arguments]
     mass_conservation_factor: float | None = 3.0,
     max_angular_momentum: int = 2,
     max_spin_magnitude: float = 2,
-    ls_couplings: bool = True,
+    ls_couplings: bool = False,
 ) -> dict[InteractionType, tuple[EdgeSettings, NodeSettings]]:
     """Create a container that holds the settings for `.InteractionType`.
 
@@ -191,11 +191,13 @@ def create_interaction_settings(  # ruff: ignore[too-many-positional-arguments]
         g_parity_rule: Rule = g_parity_conservation
     else:
         default_node_settings = NodeSettings(
-            conservation_rules=_with_priorities({SpinCoupling(max_angular_momentum)}),
+            conservation_rules=_with_priorities({
+                SpinCoupling(max_angular_momentum, max_spin_magnitude)
+            }),
         )
-        parity_rule = SpinParityCoupling(max_angular_momentum)
-        c_parity_rule = CParityCoupling(max_angular_momentum)
-        g_parity_rule = GParityCoupling(max_angular_momentum)
+        parity_rule = SpinParityCoupling(max_angular_momentum, max_spin_magnitude)
+        c_parity_rule = CParityCoupling(max_angular_momentum, max_spin_magnitude)
+        g_parity_rule = GParityCoupling(max_angular_momentum, max_spin_magnitude)
     if mass_conservation_factor is not None:
         default_node_settings.conservation_rules.update(
             _with_priorities({MassConservation(mass_conservation_factor)})

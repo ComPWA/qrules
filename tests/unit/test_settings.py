@@ -66,6 +66,7 @@ def test_create_interaction_settings(
     settings = create_interaction_settings(
         particle_db=particle_database,
         nbody_topology=nbody_topology,
+        ls_couplings=True,
     )
     assert set(settings) == set(InteractionType)
 
@@ -102,6 +103,17 @@ def test_create_interaction_settings(
         qn_type.__name__: domain for qn_type, domain in node_settings.qn_domains.items()
     }
     assert node_qn_domains_str == expected
+
+
+@pytest.mark.parametrize("interaction_type", list(InteractionType))
+def test_create_interaction_settings_without_ls_couplings(
+    particle_database: ParticleCollection, interaction_type: InteractionType
+):
+    settings = create_interaction_settings(particle_db=particle_database)
+    _, node_settings = settings[interaction_type]
+    assert node_settings.qn_domains == {}
+    rule_names = {type(rule).__name__ for rule in node_settings.conservation_rules}
+    assert "SpinCoupling" in rule_names
 
 
 @pytest.mark.parametrize(
