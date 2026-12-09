@@ -9,6 +9,7 @@ import qrules.particle
 import qrules.system_control
 from qrules.conservation_rules import (
     c_parity_conservation,
+    isospin_conservation,
     parity_conservation,
     spin_magnitude_conservation,
     spin_validity,
@@ -81,6 +82,42 @@ def describe_CSPSolver():
         )
 
         assert len(result.solutions) == expected_solutions
+
+    @pytest.mark.parametrize(
+        ("final_state", "expected_solutions"),
+        [(["pi+", "pi-"], 1), (["pi+", "pi+"], 0)],
+    )
+    def it_evaluates_rules_on_fixed_facts(
+        final_state: list[str], expected_solutions: int
+    ) -> None:
+        # Without node quantum numbers, the rule has no CSP variables to constrain
+        stm = qrules.StateTransitionManager(
+            initial_state=["J/psi(1S)"],
+            final_state=final_state,
+            formalism="helicity",
+            number_of_threads=1,
+        )
+        problem_sets = stm.create_problem_sets()
+        problem_set = next(
+            p.to_qn_problem_set()
+            for strength in sorted(problem_sets)
+            for p in problem_sets[strength]
+        )
+        filtered_problem_set = filter_quantum_number_problem_set(
+            problem_set,
+            edge_rules=set(),
+            node_rules={isospin_conservation},
+            edge_properties={
+                EdgeQuantumNumbers.isospin_magnitude,
+                EdgeQuantumNumbers.isospin_projection,
+            },
+            node_properties=(),
+        )
+        result = CSPSolver().find_solutions(filtered_problem_set)
+        assert len(result.solutions) == expected_solutions
+        assert not result.not_executed_node_rules
+        if expected_solutions == 0:
+            assert result.violated_node_rules == {0: {"isospin_conservation"}}
 
 
 def test_merge_qn_problem_sets() -> None:
