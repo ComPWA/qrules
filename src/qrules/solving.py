@@ -531,9 +531,12 @@ def complete_intermediate_states(
     quantum numbers.
     """
     topology = qn_problem_set.topology
-    completed_solutions = _insert_allowed_states(
-        qn_result.solutions, topology, allowed_intermediate_states
-    )
+    completed_solutions = [
+        _merge_initial_facts(solution, qn_problem_set)
+        for solution in _insert_allowed_states(
+            qn_result.solutions, topology, allowed_intermediate_states
+        )
+    ]
     node_not_executed_rules = _find_rules_by_name(
         qn_problem_set.solving_settings.interactions,
         qn_result.not_executed_node_rules,
@@ -546,24 +549,10 @@ def complete_intermediate_states(
         # rerun solver on these graphs using not executed rules and combine results
         result = QNResult()
         for completed_solution in completed_solutions:
-            # merge in the initial facts, without overwriting solved values (facts may
-            # carry value ranges, of which the solution contains the solved case)
-            interactions = dict(completed_solution.interactions)
-            for (
-                node_id,
-                node_facts,
-            ) in qn_problem_set.initial_facts.interactions.items():
-                interactions[node_id] = {
-                    **node_facts,
-                    **interactions.get(node_id, {}),
-                }
-            states = dict(completed_solution.states)
-            for edge_id, edge_facts in qn_problem_set.initial_facts.states.items():
-                states[edge_id] = {**edge_facts, **states.get(edge_id, {})}
             result.extend(
                 validate_full_solution(
                     QNProblemSet(
-                        initial_facts=MutableTransition(topology, states, interactions),
+                        initial_facts=completed_solution,
                         solving_settings=MutableTransition(
                             topology,
                             interactions={
@@ -586,6 +575,22 @@ def complete_intermediate_states(
         qn_result.not_executed_edge_rules,
         qn_result.violated_edge_rules,
     )
+
+
+def _merge_initial_facts(
+    solution: QuantumNumberSolution, qn_problem_set: QNProblemSet
+) -> QuantumNumberSolution:
+    """Merge the initial facts into a solution, without overwriting solved values.
+
+    Facts may carry value ranges, of which the solution contains the solved case.
+    """
+    interactions = dict(solution.interactions)
+    for node_id, node_facts in qn_problem_set.initial_facts.interactions.items():
+        interactions[node_id] = {**node_facts, **interactions.get(node_id, {})}
+    states = dict(solution.states)
+    for edge_id, edge_facts in qn_problem_set.initial_facts.states.items():
+        states[edge_id] = {**edge_facts, **states.get(edge_id, {})}
+    return MutableTransition(solution.topology, states, interactions)
 
 
 def _find_rules_by_name(
@@ -861,10 +866,11 @@ class CSPSolver(Solver):
         )
         self.__problem = Problem(BacktrackingSolver(forwardcheck=True))
         self.__scoresheet = Scoresheet()
+        self.__has_violated_fixed_rule = False
 
     def find_solutions(self, problem_set: QNProblemSet) -> QNResult:
         self.__initialize_constraints(problem_set)
-        solutions = self.__problem.getSolutions()
+        solutions = self.__collect_solutions(problem_set)
 
         node_not_executed_rules = self.__non_executable_node_rules
         node_not_satisfied_rules: dict[int, set[Rule]] = defaultdict(set)
@@ -884,17 +890,6 @@ class CSPSolver(Solver):
                 elif self.__scoresheet.rule_passes[edge_id, rule] == 0:
                     edge_not_satisfied_rules[edge_id].add(rule)
 
-        solutions = self.__convert_solution_keys(problem_set.topology, solutions)
-
-        if not self.__node_rules and not self.__edge_rules:
-            solutions = [
-                QuantumNumberSolution(
-                    topology=problem_set.topology,
-                    interactions=problem_set.initial_facts.interactions,
-                    states=problem_set.initial_facts.states,
-                )
-            ]
-
         return QNResult(
             solutions,
             _convert_non_executed_rules_to_names(node_not_executed_rules),
@@ -903,6 +898,43 @@ class CSPSolver(Solver):
             _convert_violated_rules_to_names(edge_not_satisfied_rules),
         )
 
+    def __collect_solutions(
+        self, problem_set: QNProblemSet
+    ) -> list[QuantumNumberSolution]:
+        """Solve the constraint problem, or fall back to the initial facts.
+
+        A problem set without variables or rules has the initial facts as its single
+        solution, unless a rule on these fixed facts is violated.
+        """
+        if self.__has_violated_fixed_rule:
+            return []
+        if not self.__variables or (not self.__node_rules and not self.__edge_rules):
+            return [
+                QuantumNumberSolution(
+                    topology=problem_set.topology,
+                    interactions=problem_set.initial_facts.interactions,
+                    states=problem_set.initial_facts.states,
+                )
+            ]
+        solutions = self.__problem.getSolutions()
+        return self.__convert_solution_keys(problem_set.topology, solutions)
+
+    def __evaluate_fixed_rule(
+        self, element_id: int, rule: Rule, constraint: Constraint
+    ) -> bool:
+        """Evaluate a rule whose arguments are all fixed by the initial facts.
+
+        Such a rule has no CSP variables, so it cannot be added as a constraint. If its
+        arguments are complete, it is evaluated once and a violation makes the whole
+        problem set unsatisfiable. Returns whether the rule could be executed.
+        """
+        constraint([], {}, {})
+        if self.__scoresheet.rule_calls[element_id, rule] == 0:
+            return False
+        if self.__scoresheet.rule_passes[element_id, rule] == 0:
+            self.__has_violated_fixed_rule = True
+        return True
+
     def __clear(self) -> None:
         self.__variables = set()
         self.__var_string_to_data = {}
@@ -910,6 +942,7 @@ class CSPSolver(Solver):
         self.__edge_rules = defaultdict(set)
         self.__problem = Problem(BacktrackingSolver(forwardcheck=True))
         self.__scoresheet = Scoresheet()
+        self.__has_violated_fixed_rule = False
 
     def __initialize_constraints(  # ruff: ignore[too-many-locals]
         self, problem_set: QNProblemSet
@@ -952,6 +985,8 @@ class CSPSolver(Solver):
                     var_strings = [_create_variable_string(*x) for x in edge_vars]
                     self.__edge_rules[edge_id].add(rule)
                     self.__problem.addConstraint(constraint, var_strings)
+                elif self.__evaluate_fixed_rule(edge_id, rule, constraint):
+                    self.__edge_rules[edge_id].add(rule)
                 else:
                     self.__non_executable_edge_rules[edge_id].add(rule)
 
@@ -1010,6 +1045,8 @@ class CSPSolver(Solver):
                     var_strings = [_create_variable_string(*x) for x in var_list]
                     self.__node_rules[node_id].add(rule)
                     self.__problem.addConstraint(constraint, var_strings)
+                elif self.__evaluate_fixed_rule(node_id, rule, constraint):
+                    self.__node_rules[node_id].add(rule)
                 else:
                     self.__non_executable_node_rules[node_id].add(rule)
 
